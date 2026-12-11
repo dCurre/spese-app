@@ -3,6 +3,11 @@
 Note di rilascio in linguaggio comprensibile, mostrate nella schermata di aggiornamento dell'app.
 Ogni versione ha una sezione `## X.Y.Z` con un elenco puntato delle novità per l'utente.
 
+## 0.2.20
+- Nelle liste condivise puoi scegliere **tra chi dividere ogni spesa**: escludi chi riceve un regalo o fai pagare a qualcuno una quota doppia. Se non tocchi niente, la spesa si divide tra tutti come prima.
+- Il saldo "chi deve a chi" ora tiene conto delle quote, include anche chi non ha ancora pagato niente e indica i rimborsi minimi necessari per pareggiare.
+- Corretto: nelle liste condivise ora si possono aggiungere spese (prima l'elenco "Chi ha pagato" restava vuoto), e la persona scelta come pagatore viene salvata davvero.
+
 ## 0.2.19
 - Se usi l'app come ospite puoi accedere al tuo account: nel profilo c'è il pulsante "Accedi con Google". Prima, dopo un logout, si restava bloccati in modalità ospite.
 

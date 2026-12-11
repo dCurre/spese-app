@@ -42,11 +42,19 @@ object DatabaseModule {
         }
     }
 
+    /** v6 → v7: chi ha pagato (ownerUserId) e quote di divisione (shares) sulle spese. */
+    private val MIGRATION_6_7 = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE local_expense ADD COLUMN ownerUserId INTEGER")
+            db.execSQL("ALTER TABLE local_expense ADD COLUMN shares TEXT NOT NULL DEFAULT ''")
+        }
+    }
+
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): SpeseDatabase =
         Room.databaseBuilder(context, SpeseDatabase::class.java, "spese_guest.db")
-            .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
+            .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
             // Rete di sicurezza SOLO per schemi vecchi non coperti da una migration esplicita: i cambi
             // di schema futuri devono aggiungere una Migration qui, NON affidarsi al wipe distruttivo.
             .fallbackToDestructiveMigration()

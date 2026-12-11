@@ -6,6 +6,8 @@ import com.dcapps.spese.core.bugreport.SyncErrorAutoReporter
 import com.dcapps.spese.core.local.dao.ExpensesDao
 import com.dcapps.spese.core.local.entity.LocalExpenseEntity
 import com.dcapps.spese.core.local.entity.LocalExpensesListEntity
+import com.dcapps.spese.core.local.entity.decodeShares
+import com.dcapps.spese.core.local.entity.encodeShares
 import com.dcapps.spese.core.model.Expense
 import com.dcapps.spese.core.model.ExpensesBatchSyncRequest
 import com.dcapps.spese.core.model.ExpensesList
@@ -140,13 +142,18 @@ class ExpensesSyncEngine @Inject constructor(
                 e.deleted && e.remoteId == null -> dao.hardDeleteExpense(e.id)
                 e.deleted -> expensesDelete += e.remoteId!!
                 e.remoteId == null -> expensesCreate += SyncExpenseCreate(
-                    tempId = tempOf("E", e.id), clientId = e.clientId, expenseOwnerUserId = userId,
+                    tempId = tempOf("E", e.id), clientId = e.clientId,
+                    // ownerUserId <= 0 = creata da ospite (GUEST_OWNER_ID): paga chi sincronizza.
+                    expenseOwnerUserId = e.ownerUserId?.takeIf { it > 0 } ?: userId,
                     listId = listRemoteId(e.listId), listTempId = listTempIfNew(e.listId),
                     name = e.name, amount = BigDecimal(e.amount),
                     expenseDate = e.expenseDate, expenseTypeId = e.expenseTypeId,
+                    shares = decodeShares(e.shares),
                 )
                 else -> expensesUpdate += SyncExpenseUpdate(
                     e.remoteId, e.name, BigDecimal(e.amount), e.expenseDate, e.expenseTypeId,
+                    expenseOwnerUserId = e.ownerUserId?.takeIf { it > 0 },
+                    shares = decodeShares(e.shares),
                 )
             }
         }
@@ -252,6 +259,7 @@ class ExpensesSyncEngine @Inject constructor(
                 LocalExpenseEntity(
                     listId = localListId, name = s.name, amount = s.amount.toPlainString(),
                     expenseDate = dateString(s.expenseDate), expenseTypeId = s.expenseTypeId,
+                    ownerUserId = s.expenseOwnerUserId, shares = encodeShares(s.shares),
                     clientId = s.clientId ?: java.util.UUID.randomUUID().toString(),
                     remoteId = s.id, pendingSync = false, deleted = false, updatedAt = serverUpdated,
                 ),
@@ -264,6 +272,7 @@ class ExpensesSyncEngine @Inject constructor(
                 local.copy(
                     name = s.name, amount = s.amount.toPlainString(),
                     expenseDate = dateString(s.expenseDate), expenseTypeId = s.expenseTypeId,
+                    ownerUserId = s.expenseOwnerUserId ?: local.ownerUserId, shares = encodeShares(s.shares),
                     remoteId = s.id, updatedAt = serverUpdated,
                 ),
             )

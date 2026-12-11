@@ -90,6 +90,9 @@ data class Expense(
     @SerialName("expense_date") @Serializable(InstantSerializer::class) val expenseDate: Instant? = null,
     @SerialName("expense_type_id") val expenseTypeId: Long? = null,
     @SerialName("expense_type") val expenseType: String? = null,
+    @SerialName("expense_owner_user_id") val expenseOwnerUserId: Long? = null,
+    // Quote di divisione {userId: quota}: assente = 1, 0 = escluso (es. chi riceve il regalo).
+    val shares: Map<Long, Int> = emptyMap(),
     // Campi delta sync (backend local-first).
     @SerialName("client_id") val clientId: String? = null,
     val deleted: Boolean = false,
@@ -109,6 +112,7 @@ data class CreateExpenseRequest(
     @SerialName("expense_list_id") val expenseListId: Long,
     @SerialName("expense_date") val expenseDate: String,
     @SerialName("expense_type_id") val expenseTypeId: Long? = null,
+    val shares: Map<Long, Int>? = null,
 )
 
 /** Body modifica spesa (parziale). */
@@ -120,6 +124,8 @@ data class UpdateExpenseRequest(
     @SerialName("expense_owner_user_id") val expenseOwnerUserId: Long? = null,
     @SerialName("modified_by") val modifiedBy: Long? = null,
     @SerialName("expense_type_id") val expenseTypeId: Long? = null,
+    // null = non toccare; mappa vuota = tutti quota 1 (va inviata, non omessa).
+    val shares: Map<Long, Int>? = null,
 )
 
 /** Body creazione lista spese. */
@@ -224,6 +230,7 @@ data class SyncExpenseCreate(
     @Serializable(BigDecimalSerializer::class) val amount: BigDecimal,
     @SerialName("expense_date") val expenseDate: String? = null,
     @SerialName("expense_type_id") val expenseTypeId: Long? = null,
+    val shares: Map<Long, Int>? = null,
 )
 
 @Serializable
@@ -233,6 +240,9 @@ data class SyncExpenseUpdate(
     @Serializable(BigDecimalSerializer::class) val amount: BigDecimal? = null,
     @SerialName("expense_date") val expenseDate: String? = null,
     @SerialName("expense_type_id") val expenseTypeId: Long? = null,
+    @SerialName("expense_owner_user_id") val expenseOwnerUserId: Long? = null,
+    // Sempre valorizzato (anche vuoto) dal sync: con explicitNulls=false un null non azzererebbe.
+    val shares: Map<Long, Int>? = null,
 )
 
 @Serializable

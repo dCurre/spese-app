@@ -8,6 +8,7 @@ import com.dcapps.spese.core.model.CreateExpensesListRequest
 import com.dcapps.spese.core.model.Expense
 import com.dcapps.spese.core.model.ExpenseStats
 import com.dcapps.spese.core.model.ExpensesList
+import com.dcapps.spese.core.model.ExpensesListParticipant
 import com.dcapps.spese.core.model.AddParticipantRequest
 import com.dcapps.spese.core.model.CreateUserRequest
 import com.dcapps.spese.core.model.TransferOwnerRequest
@@ -83,6 +84,8 @@ class ExpensesRepository @Inject constructor(
                 amount = body.amount,
                 expenseDate = body.expenseDate,
                 expenseTypeId = body.expenseTypeId,
+                ownerUserId = body.expenseOwnerUserId,
+                shares = body.shares,
             ).mapTo<Long, Long?>(null),
         )
 
@@ -94,6 +97,8 @@ class ExpensesRepository @Inject constructor(
                 amount = body.amount,
                 expenseDate = body.expenseDate,
                 expenseTypeId = body.expenseTypeId,
+                ownerUserId = body.expenseOwnerUserId,
+                shares = body.shares,
             ),
         )
 
@@ -150,6 +155,13 @@ class ExpensesRepository @Inject constructor(
         if (session.isGuest) return guestLocked()
         val remoteId = local.remoteListId(listId) ?: return notSyncedYet()
         return apiCall(json) { api.createExpensesListInviteToken(remoteId).inviteToken }
+    }
+
+    /** Partecipanti (proprietario incluso) di una lista condivisa: online, vuoto in guest/offline. */
+    suspend fun getParticipants(listId: Long): List<ExpensesListParticipant> {
+        if (session.isGuest) return emptyList()
+        val remoteId = local.remoteListId(listId) ?: return emptyList()
+        return (apiCall(json) { api.getParticipants(remoteId).participants } as? ApiResult.Success)?.data.orEmpty()
     }
 
     suspend fun removeParticipant(listId: Long, userId: Long): ApiResult<Unit> {

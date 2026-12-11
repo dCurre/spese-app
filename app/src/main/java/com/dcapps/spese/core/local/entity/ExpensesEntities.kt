@@ -50,6 +50,10 @@ data class LocalExpenseEntity(
     // data della spesa (yyyy-MM-dd) come stringa, coerente col contratto backend.
     val expenseDate: String? = null,
     val expenseTypeId: Long? = null,
+    // Chi ha pagato (null = righe create prima della v7: al sync vale l'utente corrente).
+    val ownerUserId: Long? = null,
+    // Quote non standard "userId:quota,userId:quota" (vedi encodeShares/decodeShares).
+    val shares: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     val clientId: String = java.util.UUID.randomUUID().toString(),
     val remoteId: Long? = null,
@@ -57,3 +61,15 @@ data class LocalExpenseEntity(
     val deleted: Boolean = false,
     val updatedAt: Long = System.currentTimeMillis(),
 )
+
+/** Quote di divisione in colonna Room: "12:0,15:2". Le quote 1 (default) non si salvano. */
+fun encodeShares(shares: Map<Long, Int>): String =
+    shares.filterValues { it != 1 }.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" }
+
+fun decodeShares(value: String): Map<Long, Int> =
+    value.split(",").mapNotNull { part ->
+        val (k, v) = part.split(":").takeIf { it.size == 2 } ?: return@mapNotNull null
+        val id = k.toLongOrNull() ?: return@mapNotNull null
+        val w = v.toIntOrNull() ?: return@mapNotNull null
+        id to w
+    }.toMap()

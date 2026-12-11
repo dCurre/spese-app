@@ -3,13 +3,16 @@ package com.dcapps.spese.feature.expenses
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -20,6 +23,7 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -30,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -65,7 +70,7 @@ fun ExpenseDialog(
     forceCreate: Boolean = false,
     onDismiss: () -> Unit,
     onDelete: (() -> Unit)? = null,
-    onConfirm: (name: String, amount: BigDecimal, ownerId: Long, date: Instant, typeId: Long?) -> Unit,
+    onConfirm: (name: String, amount: BigDecimal, ownerId: Long, date: Instant, typeId: Long?, shares: Map<Long, Int>) -> Unit,
 ) {
     val isEdit = expense != null && !forceCreate
     var name by remember { mutableStateOf(expense?.name ?: "") }
@@ -85,11 +90,16 @@ fun ExpenseDialog(
     var selectedDate by remember {
         mutableStateOf(expense?.expenseDate ?: Instant.now())
     }
+    // Quote per partecipante: assente = 1, 0 = escluso (es. chi riceve il regalo), 2 = doppia.
+    var shares by remember { mutableStateOf(expense?.shares ?: emptyMap()) }
+    val showShares = !isPersonal && participants.isNotEmpty()
+    fun shareOf(userId: Long) = shares[userId] ?: 1
 
     val amount = amountText.replace(",", ".").toBigDecimalOrNull()
     val valid = name.isNotBlank() &&
         amount != null && amount.signum() > 0 &&
-        selectedOwnerId != null
+        selectedOwnerId != null &&
+        (!showShares || participants.any { shareOf(it.userId) > 0 })
 
     SpeseDialog(
         title = if (isEdit) stringResource(R.string.expense_edit_title)
@@ -127,6 +137,41 @@ fun ExpenseDialog(
                     )
                 }
 
+                if (showShares) {
+                    Text(
+                        stringResource(R.string.expense_split_between),
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    participants.forEach { p ->
+                        val share = shareOf(p.userId)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(participantLabel(p), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            IconButton(
+                                onClick = { shares = shares + (p.userId to share - 1) },
+                                enabled = share > 0,
+                            ) { Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.expense_share_decrease)) }
+                            Text(
+                                if (share == 0) stringResource(R.string.expense_share_excluded) else "×$share",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (share == 0) MaterialTheme.colorScheme.onSurfaceVariant
+                                    else MaterialTheme.colorScheme.onSurface,
+                            )
+                            IconButton(
+                                onClick = { shares = shares + (p.userId to share + 1) },
+                                enabled = share < MAX_SHARE,
+                            ) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.expense_share_increase)) }
+                        }
+                    }
+                    if (participants.none { shareOf(it.userId) > 0 }) {
+                        Text(
+                            stringResource(R.string.expense_split_none),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+
                 if (expenseTypes.isNotEmpty()) {
                     ReadOnlyPickerField(
                         label = stringResource(R.string.expense_type),
@@ -146,9 +191,30 @@ fun ExpenseDialog(
             }
         },
         confirmText = stringResource(R.string.action_save),
-        onConfirm = { onConfirm(name, amount!!, selectedOwnerId!!, selectedDate, selectedTypeId) },
+        onConfirm = {
+            // Senza partecipanti caricati (offline) le quote non sono modificabili: restano quelle salvate.
+            val finalShares = if (showShares) {
+                participants.associate { it.userId to shareOf(it.userId) }.filterValues { it != 1 }
+            } else expense?.shares ?: emptyMap()
+            onConfirm(name, amount!!, selectedOwnerId!!, selectedDate, selectedTypeId, finalShares)
+        },
         confirmEnabled = valid,
     )
+}
+
+private const val MAX_SHARE = 99
+
+/** Riga di riepilogo quote non standard ("Esclusi: Marco · Anna ×2"), null se divisa tra tutti. */
+@Composable
+internal fun sharesSummary(shares: Map<Long, Int>, participants: List<ExpensesListParticipant>): String? {
+    if (shares.isEmpty() || participants.isEmpty()) return null
+    val byId = participants.associateBy { it.userId }
+    val excluded = shares.filterValues { it == 0 }.keys.mapNotNull { byId[it]?.let(::participantLabel) }
+    val multiple = shares.filterValues { it > 1 }.mapNotNull { (id, w) -> byId[id]?.let { "${participantLabel(it)} ×$w" } }
+    return listOfNotNull(
+        excluded.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.expense_shares_excluded, it.joinToString(", ")) },
+        multiple.takeIf { it.isNotEmpty() }?.joinToString(", "),
+    ).joinToString(" · ").ifBlank { null }
 }
 
 internal fun participantLabel(p: ExpensesListParticipant): String =

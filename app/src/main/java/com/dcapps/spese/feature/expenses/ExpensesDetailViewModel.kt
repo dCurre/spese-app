@@ -118,12 +118,13 @@ class ExpensesDetailViewModel @Inject constructor(
                             isLoading = false,
                             error = null,
                             list = list,
-                            participants = list?.participants ?: emptyList(),
                             expenses = expenses,
                         )
                     }
-                    // Il saldo dipende dalle spese: ricalcolo (per ora vuoto in local-first).
+                    // Il saldo dipende dalle spese: ricalcolo (online).
                     reloadBalance()
+                    // I partecipanti non sono in Room: li legge il backend (owner incluso).
+                    reloadParticipants()
                 }
         }
         loadExpenseTypes()
@@ -142,6 +143,13 @@ class ExpensesDetailViewModel @Inject constructor(
             (catalogRepository.getExpenseTypes() as? ApiResult.Success)?.let { res ->
                 _uiState.update { it.copy(expenseTypes = res.data) }
             }
+        }
+    }
+
+    private fun reloadParticipants() {
+        viewModelScope.launch {
+            val participants = expensesRepository.getParticipants(listId)
+            if (participants.isNotEmpty()) _uiState.update { it.copy(participants = participants) }
         }
     }
 
@@ -168,6 +176,7 @@ class ExpensesDetailViewModel @Inject constructor(
         ownerUserId: Long,
         date: Instant,
         expenseTypeId: Long?,
+        shares: Map<Long, Int>,
     ) {
         launchMutation(
             onError = { e -> _uiState.update { it.copy(message = e.message) } },
@@ -181,6 +190,7 @@ class ExpensesDetailViewModel @Inject constructor(
                         expenseListId = listId,
                         expenseDate = date.toApiDate(),
                         expenseTypeId = expenseTypeId,
+                        shares = shares,
                     )
                 )
             },
@@ -194,6 +204,7 @@ class ExpensesDetailViewModel @Inject constructor(
         ownerUserId: Long,
         date: Instant,
         expenseTypeId: Long?,
+        shares: Map<Long, Int>,
         modifiedBy: Long?,
     ) {
         launchMutation(
@@ -208,6 +219,7 @@ class ExpensesDetailViewModel @Inject constructor(
                         expenseDate = date.toApiDate(),
                         expenseOwnerUserId = ownerUserId,
                         expenseTypeId = expenseTypeId,
+                        shares = shares,
                         modifiedBy = modifiedBy,
                     ),
                 )
@@ -258,7 +270,7 @@ class ExpensesDetailViewModel @Inject constructor(
         if (name.isBlank()) return
         launchMutation(
             onError = { e -> _uiState.update { it.copy(message = e.message) } },
-            onSuccess = { },
+            onSuccess = { reloadParticipants(); reloadBalance() },
             call = { expensesRepository.addGuest(listId, name) },
         )
     }
@@ -266,7 +278,10 @@ class ExpensesDetailViewModel @Inject constructor(
     fun removeParticipant(p: ExpensesListParticipant) {
         launchMutation(
             onError = { e -> _uiState.update { it.copy(message = e.message) } },
-            onSuccess = { },
+            onSuccess = {
+                _uiState.update { s -> s.copy(participants = s.participants.filter { it.userId != p.userId }) }
+                reloadBalance()
+            },
             call = {
                 if (p.isGuest) expensesRepository.removeGuest(listId, p.userId)
                 else expensesRepository.removeParticipant(listId, p.userId)

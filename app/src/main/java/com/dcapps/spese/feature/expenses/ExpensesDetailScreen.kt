@@ -57,6 +57,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dcapps.spese.R
 import com.dcapps.spese.core.model.Expense
+import com.dcapps.spese.core.model.ExpensesListParticipant
 import com.dcapps.spese.core.model.ListType
 import com.dcapps.spese.core.util.toEuro
 import com.dcapps.spese.core.util.toShortDate
@@ -192,12 +193,12 @@ fun ExpensesDetailScreen(
             onDelete = if (!repeating) {
                 editing?.let { current -> { showDialog = false; expenseToDelete = current } }
             } else null,
-            onConfirm = { name, amount, ownerId, date, typeId ->
+            onConfirm = { name, amount, ownerId, date, typeId, shares ->
                 val current = editing
                 if (current == null || repeating) {
-                    viewModel.addExpense(name, amount, ownerId, date, typeId)
+                    viewModel.addExpense(name, amount, ownerId, date, typeId, shares)
                 } else {
-                    viewModel.updateExpense(current.id, name, amount, ownerId, date, typeId, ownerId)
+                    viewModel.updateExpense(current.id, name, amount, ownerId, date, typeId, shares, ownerId)
                 }
                 showDialog = false
             },
@@ -483,7 +484,7 @@ private fun DetailContent(
             if (index == 0) {
                 RowDivider()
             }
-            ExpenseRow(expense, sel, onEdit, onRepeat, onLongPress, onToggleSelect, state.showPendingSync)
+            ExpenseRow(expense, sel, onEdit, onRepeat, onLongPress, onToggleSelect, state.showPendingSync, state.participants)
             HorizontalDivider(
                 Modifier.padding(horizontal = 16.dp),
                 color = SpeseTheme.colors.divider,
@@ -502,6 +503,7 @@ private fun ExpenseRow(
     onLongPress: (Expense) -> Unit,
     onToggleSelect: (Expense) -> Unit,
     showPendingSync: Boolean,
+    participants: List<ExpensesListParticipant>,
 ) {
     SelectableRow(
         selectionMode = sel.selectionMode,
@@ -523,9 +525,11 @@ private fun ExpenseRow(
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(expense.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            val owner = expense.owner?.let {
-                listOfNotNull(it.name, it.surname).joinToString(" ").ifBlank { it.email ?: "" }
-            } ?: ""
+            // In locale owner ha solo l'id: il nome arriva dai partecipanti caricati online.
+            val owner = participants.firstOrNull { it.userId == expense.owner?.id }?.let { participantLabel(it) }
+                ?: expense.owner?.let {
+                    listOfNotNull(it.name, it.surname).joinToString(" ").ifBlank { it.email ?: "" }
+                } ?: ""
             val subtitle = buildString {
                 if (owner.isNotBlank()) append(owner)
                 expense.expenseType?.let { if (isNotEmpty()) append(" · "); append(it) }
@@ -533,6 +537,9 @@ private fun ExpenseRow(
             }
             if (subtitle.isNotBlank()) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            sharesSummary(expense.shares, participants)?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         // Badge "in attesa di sync" se la spesa ha modifiche locali non inviate (punto 2).

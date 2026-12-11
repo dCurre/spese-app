@@ -182,6 +182,12 @@
     <!-- Dialog spesa -->
     <string name="expense_edit_title">Modifica spesa</string>
     <string name="expense_amount">Importo (€)</string>
+    <string name="expense_split_between">Divisa tra</string>
+    <string name="expense_share_excluded">escluso</string>
+    <string name="expense_share_increase">Aumenta quota</string>
+    <string name="expense_share_decrease">Diminuisci quota</string>
+    <string name="expense_split_none">Almeno una persona deve dividere la spesa</string>
+    <string name="expense_shares_excluded">Esclusi: %1$s</string>
     <string name="expense_who_paid">Chi ha pagato</string>
     <string name="expense_type">Tipologia</string>
     <string name="expense_date">Data</string>

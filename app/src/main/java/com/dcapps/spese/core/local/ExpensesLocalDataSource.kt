@@ -3,7 +3,10 @@ package com.dcapps.spese.core.local
 import com.dcapps.spese.core.local.dao.ExpensesDao
 import com.dcapps.spese.core.local.entity.LocalExpenseEntity
 import com.dcapps.spese.core.local.entity.LocalExpensesListEntity
+import com.dcapps.spese.core.local.entity.decodeShares
+import com.dcapps.spese.core.local.entity.encodeShares
 import com.dcapps.spese.core.model.Expense
+import com.dcapps.spese.core.model.ExpenseOwner
 import com.dcapps.spese.core.model.ExpensesList
 import com.dcapps.spese.core.network.ApiResult
 import kotlinx.coroutines.flow.Flow
@@ -85,6 +88,8 @@ class ExpensesLocalDataSource @Inject constructor(
         amount: BigDecimal,
         expenseDate: String?,
         expenseTypeId: Long?,
+        ownerUserId: Long?,
+        shares: Map<Long, Int>?,
     ): ApiResult<Long> = guard {
         dao.insertExpense(
             LocalExpenseEntity(
@@ -93,6 +98,8 @@ class ExpensesLocalDataSource @Inject constructor(
                 amount = amount.toPlainString(),
                 expenseDate = expenseDate,
                 expenseTypeId = expenseTypeId,
+                ownerUserId = ownerUserId,
+                shares = encodeShares(shares.orEmpty()),
                 pendingSync = true,
                 updatedAt = now(),
             ),
@@ -105,6 +112,8 @@ class ExpensesLocalDataSource @Inject constructor(
         amount: BigDecimal?,
         expenseDate: String?,
         expenseTypeId: Long?,
+        ownerUserId: Long?,
+        shares: Map<Long, Int>?,
     ): ApiResult<Unit> = guard {
         val cur = dao.getExpense(id) ?: error("Spesa non trovata")
         dao.updateExpense(
@@ -113,6 +122,8 @@ class ExpensesLocalDataSource @Inject constructor(
                 amount = amount?.toPlainString() ?: cur.amount,
                 expenseDate = expenseDate ?: cur.expenseDate,
                 expenseTypeId = expenseTypeId ?: cur.expenseTypeId,
+                ownerUserId = ownerUserId ?: cur.ownerUserId,
+                shares = shares?.let { encodeShares(it) } ?: cur.shares,
                 pendingSync = true,
                 updatedAt = now(),
             ),
@@ -181,6 +192,9 @@ private fun LocalExpenseEntity.toModel() = Expense(
     expenseListId = listId,
     expenseDate = expenseDate?.let { parseDate(it) },
     expenseTypeId = expenseTypeId,
+    expenseOwnerUserId = ownerUserId,
+    owner = ownerUserId?.let { ExpenseOwner(id = it) },
+    shares = decodeShares(shares),
     pendingSync = pendingSync,
 )
 
