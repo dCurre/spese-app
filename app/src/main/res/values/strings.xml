@@ -46,7 +46,7 @@
     <string name="profile_feedback">Invia feedback</string>
 
     <!-- Bottom navigation -->
-    <string name="nav_expenses">Spese</string>
+    <string name="nav_expenses">Liste</string>
     <string name="nav_checklist">Checklist</string>
     <string name="nav_prices">Prezzi</string>
     <string name="nav_profile">Profilo</string>
@@ -207,6 +207,10 @@
     <string name="balance_by_person">Persona</string>
     <string name="balance_by_type">Tipo</string>
     <string name="balance_type_other">Altro</string>
+    <string name="balance_view_minimal">Meno bonifici</string>
+    <string name="balance_view_by_purchase">Per spesa</string>
+    <string name="balance_view_minimal_hint">Il minor numero di bonifici per pareggiare i conti.</string>
+    <string name="balance_view_by_purchase_hint">Ognuno rimborsa chi ha comprato, per la sua quota di ogni spesa.</string>
     <string name="balance_who_owes">Chi deve a chi</string>
 
     <!-- Trasferimento proprietà -->

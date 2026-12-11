@@ -177,6 +177,8 @@ data class BalanceTotal(
 @Serializable
 data class BalanceResponse(
     val balance: List<BalanceEntry> = emptyList(),
+    // Vista "per spesa": ognuno rimborsa chi ha comprato, debiti reciproci compensati.
+    @SerialName("by_purchase") val byPurchase: List<BalanceEntry> = emptyList(),
     val totals: List<BalanceTotal> = emptyList(),
 )
 

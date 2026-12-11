@@ -444,6 +444,7 @@ private fun DetailContent(
                     BalanceSection(
                         totals = state.balanceTotals,
                         balance = state.balanceEntries,
+                        byPurchase = state.balanceByPurchase,
                         expenses = state.expenses,
                     )
                 }

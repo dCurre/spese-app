@@ -49,6 +49,7 @@ data class ExpensesDetailUiState(
     val expenseTypes: List<ExpenseType> = emptyList(),
     val balanceTotals: List<BalanceTotal> = emptyList(),
     val balanceEntries: List<BalanceEntry> = emptyList(),
+    val balanceByPurchase: List<BalanceEntry> = emptyList(),
     val query: String = "",
     // Ordinamento multi-campo a cascata (ordine = priorità). Vuoto = default (data, più recenti prima).
     val sortCriteria: List<SortCriterion<ExpenseSort>> = emptyList(),
@@ -157,7 +158,11 @@ class ExpensesDetailViewModel @Inject constructor(
         viewModelScope.launch {
             (expensesRepository.getBalance(listId) as? ApiResult.Success)?.let { bal ->
                 _uiState.update {
-                    it.copy(balanceTotals = bal.data.totals, balanceEntries = bal.data.balance)
+                    it.copy(
+                        balanceTotals = bal.data.totals,
+                        balanceEntries = bal.data.balance,
+                        balanceByPurchase = bal.data.byPurchase,
+                    )
                 }
             }
         }

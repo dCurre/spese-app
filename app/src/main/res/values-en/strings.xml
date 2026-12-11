@@ -46,7 +46,7 @@
     <string name="profile_feedback">Send feedback</string>
 
     <!-- Bottom navigation -->
-    <string name="nav_expenses">Expenses</string>
+    <string name="nav_expenses">Lists</string>
     <string name="nav_checklist">Checklist</string>
     <string name="nav_prices">Prices</string>
     <string name="nav_profile">Profile</string>
@@ -207,6 +207,10 @@
     <string name="balance_by_person">Person</string>
     <string name="balance_by_type">Type</string>
     <string name="balance_type_other">Other</string>
+    <string name="balance_view_minimal">Fewest transfers</string>
+    <string name="balance_view_by_purchase">By expense</string>
+    <string name="balance_view_minimal_hint">The fewest transfers needed to settle up.</string>
+    <string name="balance_view_by_purchase_hint">Everyone pays back whoever bought, for their share of each expense.</string>
     <string name="balance_who_owes">Who owes whom</string>
 
     <!-- Transfer ownership -->

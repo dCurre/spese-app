@@ -55,10 +55,13 @@ private data class Slice(val label: String, val amount: Double)
 fun BalanceSection(
     totals: List<BalanceTotal>,
     balance: List<BalanceEntry>,
+    // Vista alternativa "per spesa" (vuota con backend vecchi: il toggle non compare).
+    byPurchase: List<BalanceEntry> = emptyList(),
     expenses: List<Expense>,
     modifier: Modifier = Modifier,
 ) {
     var groupBy by remember { mutableStateOf(GroupBy.PERSON) }
+    var perPurchase by remember { mutableStateOf(false) }
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -117,12 +120,37 @@ fun BalanceSection(
             )
 
             // "Chi deve a chi": solo le direzioni con debito reale (toPay > 0).
-            val debts = balance.filter { it.toPay > 0.0 }
+            val debts = (if (perPurchase && byPurchase.isNotEmpty()) byPurchase else balance)
+                .filter { it.toPay > 0.0 }
             if (debts.isNotEmpty()) {
                 Spacer(Modifier.height(16.dp))
                 HorizontalDivider()
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.balance_who_owes), style = MaterialTheme.typography.labelLarge)
+                // Principale: meno bonifici. Alternativa: ognuno rimborsa chi ha comprato.
+                if (byPurchase.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        SegmentedButton(
+                            selected = !perPurchase,
+                            onClick = { perPurchase = false },
+                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        ) { Text(stringResource(R.string.balance_view_minimal)) }
+                        SegmentedButton(
+                            selected = perPurchase,
+                            onClick = { perPurchase = true },
+                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        ) { Text(stringResource(R.string.balance_view_by_purchase)) }
+                    }
+                    Text(
+                        stringResource(
+                            if (perPurchase) R.string.balance_view_by_purchase_hint else R.string.balance_view_minimal_hint,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
                 Spacer(Modifier.height(4.dp))
                 debts.forEach { d ->
                     Row(
