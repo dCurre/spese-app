@@ -218,7 +218,10 @@ fun SpeseNavHost(
                 )
             }
             composable(Routes.PROFILE_EDIT) {
-                ProfileEditScreen(onBack = { navController.popBackStack() })
+                ProfileEditScreen(
+                    onBack = { navController.popBackStack() },
+                    onSignIn = { authViewModel.goToSignIn() },
+                )
             }
             composable(Routes.PROFILE_SETTINGS) {
                 ProfileSettingsScreen(onBack = { navController.popBackStack() })

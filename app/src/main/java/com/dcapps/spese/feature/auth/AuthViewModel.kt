@@ -104,6 +104,11 @@ class AuthViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(destination = StartDestination.APP)
     }
 
+    /** Dal profilo ospite: apre la schermata di accesso (resta guest finché il login non riesce). */
+    fun goToSignIn() {
+        _uiState.value = _uiState.value.copy(error = null, destination = StartDestination.SIGN_IN)
+    }
+
     /** Dalla schermata "sei offline": riprova il ripristino (es. tornata la rete). */
     fun retryRestore() = restoreSession()
 
