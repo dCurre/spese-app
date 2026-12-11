@@ -188,6 +188,12 @@
     <string name="expense_share_decrease">Diminuisci quota</string>
     <string name="expense_split_none">Almeno una persona deve dividere la spesa</string>
     <string name="expense_shares_excluded">Esclusi: %1$s</string>
+    <string name="expense_split_people_one">1 persona</string>
+    <string name="expense_split_people">%1$d persone</string>
+    <string name="expense_split_quotes">%1$d quote</string>
+    <string name="expense_split_each">%1$s a testa</string>
+    <string name="expense_split_per_quote">%1$s a quota</string>
+    <string name="expense_share_of">Quote di %1$s</string>
     <string name="expense_who_paid">Chi ha pagato</string>
     <string name="expense_type">Tipologia</string>
     <string name="expense_date">Data</string>

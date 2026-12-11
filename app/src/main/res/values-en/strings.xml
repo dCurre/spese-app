@@ -188,6 +188,12 @@
     <string name="expense_share_decrease">Decrease share</string>
     <string name="expense_split_none">At least one person must share the expense</string>
     <string name="expense_shares_excluded">Excluded: %1$s</string>
+    <string name="expense_split_people_one">1 person</string>
+    <string name="expense_split_people">%1$d people</string>
+    <string name="expense_split_quotes">%1$d shares</string>
+    <string name="expense_split_each">%1$s each</string>
+    <string name="expense_split_per_quote">%1$s per share</string>
+    <string name="expense_share_of">Shares of %1$s</string>
     <string name="expense_who_paid">Who paid</string>
     <string name="expense_type">Type</string>
     <string name="expense_date">Date</string>

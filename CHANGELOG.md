@@ -3,6 +3,9 @@
 Note di rilascio in linguaggio comprensibile, mostrate nella schermata di aggiornamento dell'app.
 Ogni versione ha una sezione `## X.Y.Z` con un elenco puntato delle novità per l'utente.
 
+## 0.2.22
+- Nuova sezione **"Divisa tra"** nel dialogo spesa, più chiara: per ogni persona vedi quanto paga e la includi o la escludi con un interruttore. Per far pagare a qualcuno più quote tocca il suo importo.
+
 ## 0.2.21
 - Nel saldo delle liste condivise puoi passare alla vista **"Per spesa"**: ognuno rimborsa chi ha comprato, per la sua quota di ogni spesa. La vista principale resta "Meno bonifici", con il minor numero di bonifici per pareggiare i conti.
 - Nella barra in basso la sezione delle liste spese ora si chiama **"Liste"**.
