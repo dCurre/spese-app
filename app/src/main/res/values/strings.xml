@@ -324,6 +324,11 @@
     <string name="cd_no_results">Nessun articolo corrisponde alla ricerca.</string>
     <string name="cd_create_searched">Crea «%1$s»</string>
     <string name="cd_duplicate_toast">«%1$s» è già nella lista</string>
+    <string name="cd_export_title">Cosa vuoi esportare?</string>
+    <string name="cd_export_all">Tutto</string>
+    <string name="cd_export_all_hint">In ogni categoria prima quelli da spuntare, poi gli spuntati</string>
+    <string name="cd_export_unchecked">Solo da spuntare</string>
+    <string name="cd_export_checked">Solo spuntati</string>
     <string name="cd_export_chooser">Esporta checklist</string>
     <string name="cd_share_text">Unisciti alla mia checklist: %1$s</string>
     <string name="cd_delete_item_message">Vuoi eliminare \"%1$s\"?</string>

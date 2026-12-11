@@ -3,6 +3,10 @@
 Note di rilascio in linguaggio comprensibile, mostrate nella schermata di aggiornamento dell'app.
 Ogni versione ha una sezione `## X.Y.Z` con un elenco puntato delle novità per l'utente.
 
+## 0.2.23
+- Quando esporti una checklist puoi scegliere cosa esportare: **tutto**, **solo da spuntare** o **solo spuntati**. Con "tutto", in ogni categoria vengono prima gli articoli da spuntare e poi quelli spuntati.
+- Nel testo esportato ogni articolo ha ○ (da spuntare) o ✓ (spuntato): se lo reimporti, le spunte restano.
+
 ## 0.2.22
 - Nuova sezione **"Divisa tra"** nel dialogo spesa, più chiara: per ogni persona vedi quanto paga e la includi o la escludi con un interruttore. Per far pagare a qualcuno più quote tocca il suo importo.
 

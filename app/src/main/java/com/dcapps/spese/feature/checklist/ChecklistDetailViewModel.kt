@@ -397,25 +397,10 @@ class ChecklistDetailViewModel @Inject constructor(
 
     fun clearInviteToken() = _uiState.update { it.copy(inviteToken = null) }
 
-    /** Testo esportabile della checklist: categorie come intestazioni, item come righe "- ...". */
-    fun buildExportText(): String {
+    /** Testo esportabile della checklist secondo [filter] (issue #24): vedi [ChecklistExport]. */
+    fun buildExportText(filter: ExportFilter): String {
         val list = _uiState.value.list ?: return ""
-        val sb = StringBuilder()
-        sb.appendLine(list.name)
-        list.items.sortedBy { it.sortOrder }.forEach { i ->
-            sb.appendLine("- ${i.name}${if ((i.quantity ?: 1) > 1) " x${i.quantity}" else ""}")
-        }
-        fun walk(cats: List<ShoppingCategory>, depth: Int) {
-            cats.sortedBy { it.sortOrder }.forEach { c ->
-                sb.appendLine("${"  ".repeat(depth)}${c.name}:")
-                c.items.sortedBy { it.sortOrder }.forEach { i ->
-                    sb.appendLine("${"  ".repeat(depth + 1)}- ${i.name}${if ((i.quantity ?: 1) > 1) " x${i.quantity}" else ""}")
-                }
-                walk(c.children, depth + 1)
-            }
-        }
-        walk(list.categories, 0)
-        return sb.toString().trimEnd()
+        return ChecklistExport.build(list.name, list.items, list.categories, filter)
     }
 
     /**

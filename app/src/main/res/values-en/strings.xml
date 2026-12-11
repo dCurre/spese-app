@@ -324,6 +324,11 @@
     <string name="cd_no_results">No item matches your search.</string>
     <string name="cd_create_searched">Create “%1$s”</string>
     <string name="cd_duplicate_toast">“%1$s” is already in the list</string>
+    <string name="cd_export_title">What do you want to export?</string>
+    <string name="cd_export_all">Everything</string>
+    <string name="cd_export_all_hint">In each category, unchecked first, then checked</string>
+    <string name="cd_export_unchecked">Only unchecked</string>
+    <string name="cd_export_checked">Only checked</string>
     <string name="cd_export_chooser">Export checklist</string>
     <string name="cd_share_text">Join my checklist: %1$s</string>
     <string name="cd_delete_item_message">Delete \"%1$s\"?</string>

@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dcapps.spese.R
+import com.dcapps.spese.ui.components.SpeseBottomSheet
 import com.dcapps.spese.core.model.ShoppingCategory
 import com.dcapps.spese.core.model.ShoppingItem
 import com.dcapps.spese.ui.components.ConfirmDialog
@@ -100,6 +101,7 @@ fun ChecklistDetailScreen(
     var categoryToDelete by remember { mutableStateOf<ShoppingCategory?>(null) }
     var showNewCategory by remember { mutableStateOf(false) }
     var showImport by remember { mutableStateOf(false) }
+    var showExport by remember { mutableStateOf(false) }
     var showDeleteList by remember { mutableStateOf(false) }
     var showRename by remember { mutableStateOf(false) }
     var showMakePersonal by remember { mutableStateOf(false) }
@@ -179,7 +181,6 @@ fun ChecklistDetailScreen(
                             )
                         }
                         Spacer(Modifier.width(4.dp))
-                        val exportChooserTitle = stringResource(R.string.cd_export_chooser)
                         ChecklistOverflowMenu(
                             viewModel,
                             hasItems = state.hasItems,
@@ -189,16 +190,7 @@ fun ChecklistDetailScreen(
                             onMakeShared = { viewModel.setListType(true) },
                             onMakePersonal = { showMakePersonal = true },
                             onBulkEdit = { viewModel.enterEditMode() },
-                            onExport = {
-                                val text = viewModel.buildExportText()
-                                val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(android.content.Intent.EXTRA_TEXT, text)
-                                }
-                                context.startActivity(
-                                    android.content.Intent.createChooser(intent, exportChooserTitle),
-                                )
-                            },
+                            onExport = { showExport = true },
                             onImport = { showImport = true },
                             onDelete = { showDeleteList = true },
                         )
@@ -423,6 +415,21 @@ fun ChecklistDetailScreen(
             categories = state.categories,
             onDismiss = { showNewCategory = false },
             onCreate = { name, parentId -> viewModel.addCategory(name, parentId); showNewCategory = false },
+        )
+    }
+
+    if (showExport) {
+        val exportChooserTitle = stringResource(R.string.cd_export_chooser)
+        ExportChoiceSheet(
+            onDismiss = { showExport = false },
+            onChoose = { filter ->
+                showExport = false
+                val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(android.content.Intent.EXTRA_TEXT, viewModel.buildExportText(filter))
+                }
+                context.startActivity(android.content.Intent.createChooser(intent, exportChooserTitle))
+            },
         )
     }
 
@@ -843,4 +850,33 @@ private fun CategoryEditDialog(
         onConfirm = { onConfirm(name, parentId) },
         confirmEnabled = name.isNotBlank(),
     )
+}
+
+/** Scelta di cosa esportare (issue #24): tutto, solo spuntati, solo da spuntare. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ExportChoiceSheet(onDismiss: () -> Unit, onChoose: (ExportFilter) -> Unit) {
+    SpeseBottomSheet(onDismiss = onDismiss, title = stringResource(R.string.cd_export_title)) {
+        listOf(
+            Triple(ExportFilter.ALL, R.string.cd_export_all, R.string.cd_export_all_hint),
+            Triple(ExportFilter.UNCHECKED, R.string.cd_export_unchecked, null),
+            Triple(ExportFilter.CHECKED, R.string.cd_export_checked, null),
+        ).forEach { (filter, label, hint) ->
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { onChoose(filter) }
+                    .padding(vertical = 12.dp),
+            ) {
+                Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
+                if (hint != null) {
+                    Text(
+                        stringResource(hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
 }
