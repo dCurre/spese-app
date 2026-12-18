@@ -1,20 +1,26 @@
 package com.dcapps.spese.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.stringResource
+import com.dcapps.spese.R
+import com.dcapps.spese.ui.theme.SpeseTheme
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
@@ -33,6 +39,7 @@ fun SpeseBottomSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     title: String? = null,
+    icon: ImageVector? = null,
     sheetState: SheetState = rememberModalBottomSheetState(),
     content: @Composable () -> Unit,
 ) {
@@ -47,23 +54,15 @@ fun SpeseBottomSheet(
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp),
         ) {
-            if (title != null) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(bottom = 16.dp),
-                )
-            }
+            if (title != null) SheetHeader(title, icon)
             content()
         }
     }
 }
 
 /**
- * Bottom sheet "a form": titolo, contenuto e in fondo i bottoni Annulla / Conferma, con gli stessi
- * colori di [SpeseDialog] (conferma verde o rossa se distruttiva, annulla neutro). Rimpiazzo diretto
- * di [SpeseDialog] quando si vuole il pannello dal basso invece del dialog centrale.
+ * Bottom sheet "a form", il contenitore di tutti i form: titolo (con l'eventuale "Elimina"),
+ * contenuto scorrevole e un bottone largo in basso. Si annulla con swipe giù, Indietro o tap fuori.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,32 +73,35 @@ fun SpeseFormBottomSheet(
     onConfirm: () -> Unit,
     confirmEnabled: Boolean = true,
     destructive: Boolean = false,
-    dismissText: String = androidx.compose.ui.res.stringResource(com.dcapps.spese.R.string.action_cancel),
-    sheetState: SheetState = rememberModalBottomSheetState(),
+    onDelete: (() -> Unit)? = null,
+    deleteText: String = stringResource(R.string.action_delete),
+    icon: ImageVector? = null,
     content: @Composable () -> Unit,
 ) {
     SpeseBottomSheet(
         onDismiss = onDismiss,
-        title = title,
-        sheetState = sheetState,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        content()
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-        ) {
-            androidx.compose.material3.TextButton(
-                onClick = onDismiss,
-                colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
-            ) { Text(dismissText) }
-            SpeseConfirmButton(
-                text = confirmText,
+        Column(Modifier.imePadding().verticalScroll(rememberScrollState())) {
+            SheetHeader(title, icon) {
+                if (onDelete != null) {
+                    TextButton(
+                        onClick = onDelete,
+                        colors = ButtonDefaults.textButtonColors(contentColor = SpeseTheme.colors.danger),
+                    ) { Text(deleteText) }
+                }
+            }
+            content()
+            Button(
                 onClick = onConfirm,
                 enabled = confirmEnabled,
-                destructive = destructive,
-            )
+                colors = if (destructive) {
+                    ButtonDefaults.buttonColors(containerColor = SpeseTheme.colors.danger)
+                } else {
+                    ButtonDefaults.buttonColors()
+                },
+                modifier = Modifier.fillMaxWidth().padding(top = 20.dp).heightIn(min = 52.dp),
+            ) { Text(confirmText) }
         }
     }
 }

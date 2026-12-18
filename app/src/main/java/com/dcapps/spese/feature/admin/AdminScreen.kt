@@ -1,5 +1,9 @@
 package com.dcapps.spese.feature.admin
 
+import com.dcapps.spese.ui.components.SpeseTextField
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Straighten
+import com.dcapps.spese.ui.components.SpeseFormBottomSheet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,8 +19,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.Straighten
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -24,7 +26,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SnackbarHost
@@ -50,7 +51,6 @@ import com.dcapps.spese.core.model.UserRole
 import com.dcapps.spese.ui.components.ConfirmDialog
 import com.dcapps.spese.ui.components.ErrorSnackbarEffect
 import com.dcapps.spese.ui.components.ReadOnlyPickerField
-import com.dcapps.spese.ui.components.SpeseDialog
 import com.dcapps.spese.ui.components.SpeseTopAppBar
 import com.dcapps.spese.ui.theme.SpeseTheme
 
@@ -195,12 +195,12 @@ private fun NameDialog(
     onConfirm: (String) -> Unit,
 ) {
     var value by remember { mutableStateOf(initial) }
-    SpeseDialog(
+    SpeseFormBottomSheet(
+        icon = Icons.Default.Category,
         title = title,
         onDismiss = onDismiss,
-        icon = Icons.Outlined.Category,
         content = {
-            OutlinedTextField(
+            SpeseTextField(
                 value = value,
                 onValueChange = { value = it },
                 label = { Text(stringResource(R.string.name)) },
@@ -271,14 +271,14 @@ private fun UnitDialog(
     var symbol by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("peso") }
 
-    SpeseDialog(
+    SpeseFormBottomSheet(
+        icon = Icons.Default.Straighten,
         title = stringResource(R.string.admin_new_unit),
         onDismiss = onDismiss,
-        icon = Icons.Outlined.Straighten,
         content = {
-            OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(symbol, { symbol = it }, label = { Text(stringResource(R.string.admin_unit_symbol)) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-            OutlinedTextField(category, { category = it }, label = { Text(stringResource(R.string.admin_unit_category)) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+            SpeseTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            SpeseTextField(symbol, { symbol = it }, label = { Text(stringResource(R.string.admin_unit_symbol)) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+            SpeseTextField(category, { category = it }, label = { Text(stringResource(R.string.admin_unit_category)) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
         },
         confirmText = stringResource(R.string.action_create),
         onConfirm = { onConfirm(name.trim(), symbol.trim(), category.trim()) },

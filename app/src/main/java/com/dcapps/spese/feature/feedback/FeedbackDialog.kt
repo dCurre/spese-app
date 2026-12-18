@@ -1,12 +1,13 @@
 package com.dcapps.spese.feature.feedback
 
+import com.dcapps.spese.ui.components.SpeseTextField
+import androidx.compose.material.icons.filled.Feedback
+import com.dcapps.spese.ui.components.SpeseFormBottomSheet
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Feedback
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,16 +47,16 @@ fun FeedbackDialog(
         return
     }
 
-    SpeseDialog(
+    SpeseFormBottomSheet(
+        icon = Icons.Default.Feedback,
         title = stringResource(R.string.feedback_title),
         onDismiss = onDismiss,
-        icon = Icons.Outlined.Feedback,
         content = {
             Text(
                 stringResource(R.string.feedback_intro),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            OutlinedTextField(
+            SpeseTextField(
                 value = state.description,
                 onValueChange = viewModel::onDescriptionChange,
                 label = { Text(stringResource(R.string.feedback_description_label)) },

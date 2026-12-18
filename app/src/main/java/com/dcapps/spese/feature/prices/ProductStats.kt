@@ -16,6 +16,7 @@ data class ProductStats(
     val minStore: String?,
     val lastUnitPrice: Double,
     val variationPct: Double,
+    val minDate: String = "",
 ) {
     /** True se l'ultimo prezzo coincide col minimo (o è inferiore): "sei al minimo". */
     val isAtMinimum: Boolean get() = variationPct <= 0.0
@@ -38,5 +39,6 @@ fun productStats(purchases: List<Purchase>): ProductStats? {
         minStore = minPurchase?.store?.takeIf { it.isNotBlank() },
         lastUnitPrice = lastPrice,
         variationPct = variationPct,
+        minDate = minPurchase?.purchasedAt.orEmpty(),
     )
 }

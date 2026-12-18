@@ -1,5 +1,6 @@
 package com.dcapps.spese.ui.components
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -32,7 +33,7 @@ fun SelectionTopBar(
     onAssignCategory: (() -> Unit)? = null,
 ) {
     SpeseTopAppBar(
-        title = stringResource(R.string.selection_count, count),
+        title = pluralStringResource(R.plurals.selection_count, count, count),
         navigationIcon = {
             IconButton(onClick = onCancel) {
                 Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_cancel))

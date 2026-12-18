@@ -1,11 +1,14 @@
 package com.dcapps.spese.feature.checklist
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import com.dcapps.spese.ui.components.SpeseTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import com.dcapps.spese.ui.components.SpeseFormBottomSheet
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -14,7 +17,6 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,7 +30,6 @@ import com.dcapps.spese.R
 import com.dcapps.spese.core.model.ShoppingCategory
 import com.dcapps.spese.core.model.ShoppingItem
 import com.dcapps.spese.ui.components.ReadOnlyPickerField
-import com.dcapps.spese.ui.components.SpeseDialog
 import com.dcapps.spese.ui.theme.SpeseTheme
 
 /** Dialog di modifica articolo: nome, quantità e categoria. */
@@ -48,23 +49,23 @@ fun ItemEditDialog(
     val qty = qtyText.toIntOrNull()
     val valid = name.isNotBlank() && qty != null && qty > 0
 
-    SpeseDialog(
+    SpeseFormBottomSheet(
+        icon = Icons.Default.Edit,
         title = stringResource(R.string.item_edit_title),
         onDismiss = onDismiss,
-        icon = Icons.Outlined.Edit,
-        // Elimina in basso a sinistra (danger), separato da Annulla/Salva a destra.
         onDelete = onDelete,
         content = {
-            OutlinedTextField(
+            SpeseTextField(
                 value = name,
                 onValueChange = { name = it },
                 label = { Text(stringResource(R.string.name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
+            SpeseTextField(
                 value = qtyText,
                 onValueChange = { qtyText = it.filter { c -> c.isDigit() } },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 label = { Text(stringResource(R.string.item_quantity)) },
                 singleLine = true,
                 isError = qtyText.isNotBlank() && (qty == null || qty <= 0),

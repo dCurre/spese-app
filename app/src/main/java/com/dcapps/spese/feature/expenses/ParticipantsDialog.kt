@@ -1,6 +1,8 @@
 package com.dcapps.spese.feature.expenses
 
-import androidx.compose.foundation.layout.Arrangement
+import com.dcapps.spese.ui.components.SpeseTextField
+import com.dcapps.spese.ui.components.InitialAvatar
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +19,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,15 +53,15 @@ fun ParticipantsDialog(
 
     SpeseBottomSheet(
         title = stringResource(R.string.detail_participants),
+        icon = Icons.Default.Group,
         onDismiss = onDismiss,
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()).heightIn(max = 480.dp)) {
                 // Elenco partecipanti attuali.
                 participants.forEach { p ->
                     Row(
-                        Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         val guestSuffix = stringResource(R.string.participants_guest_suffix)
                         val ownerSuffix = stringResource(R.string.participants_owner_suffix)
@@ -69,7 +70,8 @@ fun ParticipantsDialog(
                             if (p.isGuest) append(" $guestSuffix")
                             if (p.userId == ownerId) append(" · $ownerSuffix")
                         }
-                        Text(label, style = MaterialTheme.typography.bodyMedium)
+                        InitialAvatar(participantLabel(p))
+                        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                         // Il proprietario non si può rimuovere; gli altri account li rimuove solo lui
                         // (o la persona stessa). Gli ospiti li gestisce chiunque sia nella lista.
                         val canRemove = p.userId != ownerId &&
@@ -100,7 +102,7 @@ fun ParticipantsDialog(
                     Modifier.fillMaxWidth().padding(top = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    OutlinedTextField(
+                    SpeseTextField(
                         value = guestName,
                         onValueChange = { guestName = it },
                         placeholder = { Text(stringResource(R.string.participants_guest_name)) },

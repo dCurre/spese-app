@@ -1,5 +1,6 @@
 package com.dcapps.spese.ui.theme
 
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -51,11 +52,27 @@ object SpeseTheme {
  */
 private fun ThemeTokens.toColorScheme(dark: Boolean): ColorScheme {
     val base = if (dark) darkColorScheme() else lightColorScheme()
+    // Gli slot non mappati restano il viola di default di Material (navbar, segmented, menu, sheet).
+    val soft = brand.copy(alpha = 0.20f).compositeOver(bgCard)
     return base.copy(
         primary = brand,
         onPrimary = onBrand,
         primaryContainer = brandDark,
+        onPrimaryContainer = if (dark) textPrimary else onBrand,
         secondary = brand,
+        onSecondary = onBrand,
+        secondaryContainer = soft,
+        onSecondaryContainer = textPrimary,
+        tertiary = brand,
+        onTertiary = onBrand,
+        tertiaryContainer = soft,
+        onTertiaryContainer = textPrimary,
+        surfaceTint = bgCard, // niente velo colorato sulle superfici elevate (dialog)
+        surfaceContainerLowest = bgPage,
+        surfaceContainerLow = bgCard,
+        surfaceContainer = bgCard,
+        surfaceContainerHigh = bgCard,
+        surfaceContainerHighest = bgInput,
         background = bgPage,
         onBackground = textPrimary,
         surface = bgCard,
@@ -63,6 +80,7 @@ private fun ThemeTokens.toColorScheme(dark: Boolean): ColorScheme {
         surfaceVariant = bgInput,
         onSurfaceVariant = textSecondary,
         outline = border,
+        outlineVariant = border.copy(alpha = 0.5f),
     )
 }
 
@@ -71,7 +89,8 @@ private fun ThemeTokens.toSemanticColors() = SpeseSemanticColors(
     credit = credit,
     debit = debit,
     accent = accent,
-    divider = border,
+    // border è calibrato sui campi input: come divisore tra righe va attenuato.
+    divider = border.copy(alpha = 0.45f),
     badgeBg = bgInput,
     danger = danger,
     // Sfondo dell'azione elimina: lo stesso rosso con bassa opacità (coerente in ogni tema,

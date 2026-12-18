@@ -1,5 +1,8 @@
 package com.dcapps.spese.feature.profile
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -21,7 +24,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.QueryStats
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
@@ -58,7 +60,6 @@ import com.dcapps.spese.ui.theme.SpeseTheme
 fun ProfileScreen(
     onOpenProfileDetail: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenStats: () -> Unit,
     onOpenStatsDashboard: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenAdmin: () -> Unit,
@@ -106,121 +107,122 @@ fun ProfileScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 16.dp),
         ) {
-            // Intestazione account: avatar (non cliccabile) con sotto il nome + freccetta,
-            // allineati a sinistra. Solo il nome apre il dettaglio account.
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalAlignment = Alignment.Start,
+            // Intestazione account compatta: tutta la riga apre il dettaglio account.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onOpenProfileDetail)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 val img = state.photo
+                val avatar = Modifier.size(56.dp)
                 if (!img.isNullOrBlank()) {
                     AsyncImage(
                         model = img,
                         contentDescription = stringResource(R.string.profile_avatar),
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(96.dp)
+                        modifier = avatar
                             .clip(CircleShape)
                             .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
                     )
                 } else {
-                    Icon(
-                        Icons.Default.Person,
-                        contentDescription = null,
-                        modifier = Modifier.size(96.dp),
-                    )
+                    Icon(Icons.Default.Person, contentDescription = null, modifier = avatar)
                 }
-                // Nome + freccetta: cliccabile, apre il dettaglio account.
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(MaterialTheme.shapes.small)
-                        .clickable(onClick = onOpenProfileDetail)
-                        .padding(top = 12.dp, bottom = 4.dp, end = 8.dp),
-                ) {
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(
                         state.displayName,
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                     )
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        modifier = Modifier.padding(start = 4.dp).size(28.dp),
-                    )
+                    state.email?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
             }
 
             // Gruppo: Impostazioni, Statistiche (righe + divisori, stile liste).
-            Spacer(Modifier.height(16.dp))
-            ProfileGroupDivider()
-            ProfileListItem(
-                icon = Icons.Default.Settings,
-                title = stringResource(R.string.profile_settings),
-                subtitle = stringResource(R.string.profile_settings_subtitle),
-                onClick = onOpenSettings,
-            )
-            ProfileGroupDivider()
-            ProfileListItem(
-                icon = Icons.Default.QueryStats,
-                title = stringResource(R.string.profile_stats),
-                onClick = onOpenStats,
-            )
-            ProfileGroupDivider()
-            ProfileListItem(
-                icon = Icons.AutoMirrored.Filled.TrendingUp,
-                title = stringResource(R.string.stats_title),
-                subtitle = stringResource(R.string.stats_subtitle),
-                onClick = onOpenStatsDashboard,
-            )
-            ProfileGroupDivider()
-
-            // Gruppo staccato: Controlla aggiornamenti, Amministrazione (admin), Informazioni.
-            Spacer(Modifier.height(24.dp))
-            ProfileGroupDivider()
-            ProfileListItem(
-                icon = Icons.Default.Refresh,
-                title = stringResource(R.string.profile_check_updates),
-                onClick = { if (!updateChecking) onCheckUpdates() },
-                trailing = if (updateChecking) {
-                    { CircularProgressIndicator(Modifier.size(20.dp)) }
-                } else null,
-            )
-            ProfileGroupDivider()
-            // Notifiche di aggiornamento: stato attuale + tap per aprire le impostazioni notifiche
-            // dell'app (unico modo per riattivarle se l'utente le ha negate).
-            ProfileListItem(
-                icon = Icons.Default.Notifications,
-                title = stringResource(R.string.profile_update_notifications),
-                subtitle = stringResource(
-                    if (notificationsEnabled) R.string.profile_notifications_on
-                    else R.string.profile_notifications_off,
-                ),
-                onClick = { openAppNotificationSettings(context) },
-            )
-            ProfileGroupDivider()
-            ProfileListItem(
-                icon = Icons.Default.Lightbulb,
-                title = stringResource(R.string.profile_feedback),
-                onClick = { showFeedback = true },
-            )
-            ProfileGroupDivider()
-            if (isAdmin) {
+            Spacer(Modifier.height(8.dp))
+            ProfileGroup {
                 ProfileListItem(
-                    icon = Icons.Default.AdminPanelSettings,
-                    title = stringResource(R.string.profile_admin),
-                    onClick = onOpenAdmin,
+                    icon = Icons.Default.Settings,
+                    title = stringResource(R.string.profile_settings),
+                    subtitle = stringResource(R.string.profile_settings_subtitle),
+                    onClick = onOpenSettings,
                 )
                 ProfileGroupDivider()
+                ProfileListItem(
+                    icon = Icons.AutoMirrored.Filled.TrendingUp,
+                    title = stringResource(R.string.profile_stats),
+                    subtitle = stringResource(R.string.stats_subtitle),
+                    onClick = onOpenStatsDashboard,
+                )
             }
-            ProfileListItem(
-                icon = Icons.Default.Info,
-                title = stringResource(R.string.profile_about),
-                onClick = onOpenAbout,
-            )
-            ProfileGroupDivider()
+
+            // Gruppo staccato: Controlla aggiornamenti, Amministrazione (admin), Informazioni.
+            Spacer(Modifier.height(16.dp))
+            ProfileGroup {
+                ProfileListItem(
+                    icon = Icons.Default.Refresh,
+                    title = stringResource(R.string.profile_check_updates),
+                    onClick = { if (!updateChecking) onCheckUpdates() },
+                    trailing = if (updateChecking) {
+                        { CircularProgressIndicator(Modifier.size(20.dp)) }
+                    } else null,
+                )
+                ProfileGroupDivider()
+                // Notifiche di aggiornamento: stato attuale + tap per aprire le impostazioni notifiche
+                // dell'app (unico modo per riattivarle se l'utente le ha negate).
+                ProfileListItem(
+                    icon = Icons.Default.Notifications,
+                    title = stringResource(R.string.profile_update_notifications),
+                    subtitle = stringResource(
+                        if (notificationsEnabled) R.string.profile_notifications_on
+                        else R.string.profile_notifications_off,
+                    ),
+                    onClick = { openAppNotificationSettings(context) },
+                )
+                ProfileGroupDivider()
+                ProfileListItem(
+                    icon = Icons.Default.Lightbulb,
+                    title = stringResource(R.string.profile_feedback),
+                    onClick = { showFeedback = true },
+                )
+                ProfileGroupDivider()
+                if (isAdmin) {
+                    ProfileListItem(
+                        icon = Icons.Default.AdminPanelSettings,
+                        title = stringResource(R.string.profile_admin),
+                        onClick = onOpenAdmin,
+                    )
+                    ProfileGroupDivider()
+                }
+                ProfileListItem(
+                    icon = Icons.Default.Info,
+                    title = stringResource(R.string.profile_about),
+                    onClick = onOpenAbout,
+                )
+            }
         }
     }
+}
+
+/** Card arrotondata che raccoglie un gruppo di voci del profilo. */
+@Composable
+private fun ProfileGroup(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface),
+        content = content,
+    )
 }
 
 @Composable

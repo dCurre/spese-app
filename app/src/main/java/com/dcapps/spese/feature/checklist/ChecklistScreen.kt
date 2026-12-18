@@ -1,5 +1,14 @@
 package com.dcapps.spese.feature.checklist
 
+import com.dcapps.spese.ui.components.InitialAvatar
+import com.dcapps.spese.ui.components.EmptyState
+import com.dcapps.spese.ui.components.SearchAction
+import com.dcapps.spese.ui.components.SearchBarSlot
+import com.dcapps.spese.ui.components.SortAction
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.ui.res.pluralStringResource
+import com.dcapps.spese.ui.components.RowCard
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -58,13 +67,9 @@ import com.dcapps.spese.ui.components.ErrorState
 import com.dcapps.spese.ui.components.IconCount
 import com.dcapps.spese.ui.components.ListRowContent
 import com.dcapps.spese.ui.components.PendingSyncBadge
-import com.dcapps.spese.ui.components.RowDivider
-import com.dcapps.spese.ui.components.SortBar
 import com.dcapps.spese.ui.components.SortOption
-import com.dcapps.spese.ui.components.SpeseBadge
 import com.dcapps.spese.ui.components.SelectableRow
 import com.dcapps.spese.ui.components.SelectionTopBar
-import com.dcapps.spese.ui.components.SpeseSearchField
 import com.dcapps.spese.ui.components.SpeseTopAppBar
 import com.dcapps.spese.ui.components.SwipeToDeleteRow
 import com.dcapps.spese.core.ui.SelectionUiState
@@ -99,6 +104,10 @@ fun ChecklistScreen(
 
     // (Local-first: nessun refresh al ritorno — la UI osserva Room e si aggiorna da sola.)
 
+    var searching by rememberSaveable { mutableStateOf(false) }
+    val searchShown = searching || state.query.isNotEmpty()
+    val closeSearch = { searching = false; viewModel.onQueryChange("") }
+
     Scaffold(
         topBar = {
             if (sel.selectionMode) {
@@ -108,7 +117,26 @@ fun ChecklistScreen(
                     onDelete = { showDeleteSelected = true },
                 )
             } else {
-                SpeseTopAppBar(title = stringResource(R.string.checklist_title))
+                Column {
+                    SpeseTopAppBar(
+                        title = stringResource(R.string.checklist_title),
+                        actions = {
+                            SearchAction(searchShown, onOpen = { searching = true }, onClose = closeSearch)
+                            SortAction(
+                                options = listOf(
+                                    SortOption(ChecklistSort.DATE, stringResource(R.string.sort_date)),
+                                    SortOption(ChecklistSort.NAME, stringResource(R.string.sort_name)),
+                                ),
+                                criteria = state.sortCriteria,
+                                onToggle = viewModel::onSortToggle,
+                            )
+                        },
+                    )
+                    SearchBarSlot(
+                        searchShown, state.query, viewModel::onQueryChange,
+                        stringResource(R.string.lists_search), onClose = closeSearch,
+                    )
+                }
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -119,7 +147,7 @@ fun ChecklistScreen(
                     message = state.error!!,
                     onRetry = { viewModel.load(showLoading = true) },
                 )
-                else -> ChecklistContent(state, sel, viewModel, onOpenList)
+                else -> ChecklistContent(state, sel, viewModel, onOpenList, onCreate = { showCreate = true })
             }
         }
     }
@@ -128,7 +156,7 @@ fun ChecklistScreen(
     if (showDeleteSelected) {
         ConfirmDialog(
             title = stringResource(R.string.checklist_lists_delete_selected_title),
-            message = stringResource(R.string.checklist_lists_delete_selected_message, sel.selectedIds.size),
+            message = pluralStringResource(R.plurals.checklist_lists_delete_selected_message, sel.selectedIds.size, sel.selectedIds.size),
             onConfirm = { viewModel.deleteSelected() },
             onDismiss = { showDeleteSelected = false },
         )
@@ -157,6 +185,7 @@ private fun ChecklistContent(
     sel: SelectionUiState,
     viewModel: ChecklistViewModel,
     onOpenList: (ShoppingList) -> Unit,
+    onCreate: () -> Unit,
 ) {
     val starredTitle = stringResource(R.string.checklist_section_starred)
     val activeTitle = stringResource(R.string.checklist_section_active)
@@ -166,32 +195,20 @@ private fun ChecklistContent(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
     ) {
-        item {
-            SpeseSearchField(
-                query = state.query,
-                onQueryChange = viewModel::onQueryChange,
-                placeholder = stringResource(R.string.lists_search),
-            )
-        }
-        item {
-            SortBar(
-                options = listOf(
-                    SortOption(ChecklistSort.DATE, stringResource(R.string.sort_date)),
-                    SortOption(ChecklistSort.NAME, stringResource(R.string.sort_name)),
-                ),
-                criteria = state.sortCriteria,
-                onToggle = viewModel::onSortToggle,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-        }
-
         if (state.starred.isEmpty() && state.active.isEmpty() && state.completed.isEmpty()) {
             item {
-                Text(
-                    stringResource(R.string.lists_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(16.dp),
-                )
+                if (state.query.isNotBlank()) {
+                    EmptyState(Icons.Default.Search, stringResource(R.string.no_results))
+                } else {
+                    EmptyState(
+                        icon = Icons.Default.Checklist,
+                        title = stringResource(R.string.empty_checklists_title),
+                        message = stringResource(R.string.lists_empty_checklist),
+                        actionLabel = stringResource(R.string.checklist_new),
+                        onAction = onCreate,
+                        modifier = Modifier.fillParentMaxHeight(0.8f),
+                    )
+                }
             }
         }
 
@@ -230,7 +247,7 @@ private fun LazyListScope.section(
         )
     }
     items(lists, key = { it.id }) { list ->
-        SwipeableChecklistRow(
+        RowCard { SwipeableChecklistRow(
             list = list,
             sel = sel,
             onOpenList = onOpenList,
@@ -239,8 +256,7 @@ private fun LazyListScope.section(
             onLongPress = { viewModel.selection.start(list.id) },
             onToggleSelect = { viewModel.selection.toggle(list.id) },
             showPendingSync = showPendingSync,
-        )
-        RowDivider()
+        ) }
     }
 }
 
@@ -291,10 +307,12 @@ private fun RowScope.ChecklistRowContent(
     val countLabel = if (total > 0) "$checked/$total" else null
     ListRowContent(
         title = list.name,
+        leading = { InitialAvatar(list.name) },
         subtitle = {
-            SpeseBadge(
-                text = if (isShared) stringResource(R.string.lists_type_shared)
-                    else stringResource(R.string.lists_type_personal),
+            Text(
+                if (isShared) stringResource(R.string.lists_type_shared)
+                else stringResource(R.string.lists_type_personal),
+                style = MaterialTheme.typography.bodySmall,
                 color = if (isShared) SpeseTheme.colors.accent
                     else MaterialTheme.colorScheme.onSurfaceVariant,
             )

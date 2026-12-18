@@ -25,6 +25,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dcapps.spese.core.bugreport.CrashStore
 import com.dcapps.spese.core.locale.LocaleManager
+import com.dcapps.spese.core.prefs.UiPreferences
 import com.dcapps.spese.core.update.UpdateNotifier
 import com.dcapps.spese.feature.auth.AuthViewModel
 import com.dcapps.spese.feature.auth.MigrationChoiceDialog
@@ -42,9 +43,12 @@ import com.dcapps.spese.ui.components.LoadingIndicator
 import com.dcapps.spese.ui.theme.SpeseTheme
 import com.dcapps.spese.ui.theme.ThemePreference
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
+
+    @Inject lateinit var uiPreferences: UiPreferences
 
     // True quando l'app è stata aperta toccando la notifica di aggiornamento: in tal caso la
     // UpdateGate apre direttamente la schermata di update (senza attendere il check in-app).
@@ -89,7 +93,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         enableEdgeToEdge()
-        setContent { SpeseApp(openUpdate = openUpdateFromNotification.value) }
+        setContent {
+            val guestTheme by uiPreferences.guestTheme.collectAsStateWithLifecycle()
+            SpeseApp(guestTheme = guestTheme, openUpdate = openUpdateFromNotification.value)
+        }
     }
 
     // Se l'app è già aperta quando si tocca la notifica, aggiorna il flag (riusa la stessa task).
@@ -113,6 +120,7 @@ class MainActivity : AppCompatActivity() {
 
 @Composable
 private fun SpeseApp(
+    guestTheme: String,
     openUpdate: Boolean = false,
     viewModel: AuthViewModel = hiltViewModel(),
 ) {
@@ -120,7 +128,7 @@ private fun SpeseApp(
     val user by viewModel.currentUser.collectAsStateWithLifecycle()
 
     // Tema dell'APP (campo separato da quello del frontend web).
-    val preference = when (user?.appThemePreference) {
+    val preference = when (user?.appThemePreference ?: guestTheme) {
         "default" -> ThemePreference.DEFAULT
         "light" -> ThemePreference.LIGHT
         "dark" -> ThemePreference.DARK

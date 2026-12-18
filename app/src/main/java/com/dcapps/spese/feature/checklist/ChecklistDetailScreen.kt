@@ -1,5 +1,21 @@
 package com.dcapps.spese.feature.checklist
 
+import com.dcapps.spese.ui.components.SpeseTextField
+import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.filled.DriveFileRenameOutline
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.DriveFileMove
+import com.dcapps.spese.ui.components.EmptyState
+import com.dcapps.spese.ui.components.SearchAction
+import com.dcapps.spese.ui.components.SearchBarSlot
+import com.dcapps.spese.ui.components.SortAction
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material3.LinearProgressIndicator
+import com.dcapps.spese.ui.components.SpeseFormBottomSheet
+import androidx.compose.ui.res.pluralStringResource
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -24,17 +40,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.DriveFileMove
-import androidx.compose.material.icons.outlined.DriveFileRenameOutline
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.UnfoldLess
-import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -46,7 +53,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -76,12 +82,9 @@ import com.dcapps.spese.ui.components.ErrorSnackbarEffect
 import com.dcapps.spese.ui.components.OverflowMenu
 import com.dcapps.spese.ui.components.PendingSyncBadge
 import com.dcapps.spese.ui.components.ReadOnlyPickerField
-import com.dcapps.spese.ui.components.SortBar
 import com.dcapps.spese.ui.components.SpeseBadge
 import com.dcapps.spese.ui.components.SortOption
 import com.dcapps.spese.ui.components.SelectionTopBar
-import com.dcapps.spese.ui.components.SpeseDialog
-import com.dcapps.spese.ui.components.SpeseSearchField
 import com.dcapps.spese.ui.components.SpeseTopAppBar
 import com.dcapps.spese.ui.theme.SpeseTheme
 
@@ -131,6 +134,10 @@ fun ChecklistDetailScreen(
 
     val editState = state.editState
 
+    var searching by rememberSaveable { mutableStateOf(false) }
+    val searchShown = searching || state.query.isNotEmpty()
+    val closeSearch = { searching = false; viewModel.onQueryChange("") }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = if (sel.selectionMode) {
@@ -144,59 +151,57 @@ fun ChecklistDetailScreen(
             }
         } else {
             {
-            SpeseTopAppBar(
-                title = if (editState != null) stringResource(R.string.cd_edit_list)
-                    else state.displayName ?: stringResource(R.string.detail_list_fallback),
-                // Matita accanto al nome = rinomina classica della lista (come nelle altre sezioni).
-                onTitleEdit = if (editState == null) { { showRename = true } } else null,
-                navigationIcon = {
-                    IconButton(onClick = { if (editState != null) viewModel.cancelEdit() else onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                actions = {
-                    if (editState == null) {
-                        // Toggle unico comprimi/espandi tutto (solo se ci sono categorie).
-                        if (state.hasCategories) {
-                            IconButton(onClick = { viewModel.toggleCollapseAll() }) {
+            Column {
+                SpeseTopAppBar(
+                    title = if (editState != null) stringResource(R.string.cd_edit_list)
+                        else state.displayName ?: stringResource(R.string.detail_list_fallback),
+                    navigationIcon = {
+                        IconButton(onClick = { if (editState != null) viewModel.cancelEdit() else onBack() }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                        }
+                    },
+                    actions = {
+                        if (editState == null) {
+                            SearchAction(searchShown, onOpen = { searching = true }, onClose = closeSearch)
+                            SortAction(
+                                options = listOf(
+                                    SortOption(ChecklistItemSort.ORDER, stringResource(R.string.cd_sort_order)),
+                                    SortOption(ChecklistItemSort.NAME, stringResource(R.string.sort_name)),
+                                ),
+                                criteria = state.sortCriteria,
+                                onToggle = viewModel::onSortToggle,
+                            )
+                            IconButton(onClick = { viewModel.toggleStarred() }) {
                                 Icon(
-                                    imageVector = if (state.allCollapsed) Icons.Default.UnfoldMore
-                                        else Icons.Default.UnfoldLess,
+                                    imageVector = if (state.starred) Icons.Default.Star else Icons.Outlined.StarBorder,
                                     contentDescription = stringResource(
-                                        if (state.allCollapsed) R.string.cd_menu_expand_all
-                                        else R.string.cd_menu_collapse_all,
+                                        if (state.starred) R.string.checklist_star_remove
+                                        else R.string.checklist_star_add,
                                     ),
+                                    tint = SpeseTheme.colors.accent,
                                 )
                             }
-                        }
-                        // Preferito (stella), staccata dal menu con un piccolo spazio.
-                        IconButton(onClick = { viewModel.toggleStarred() }) {
-                            Icon(
-                                imageVector = if (state.starred) Icons.Default.Star else Icons.Outlined.StarBorder,
-                                contentDescription = stringResource(
-                                    if (state.starred) R.string.checklist_star_remove
-                                    else R.string.checklist_star_add,
-                                ),
-                                tint = SpeseTheme.colors.accent,
+                            ChecklistOverflowMenu(
+                                viewModel,
+                                state = state,
+                                // Cambio tipo solo per l'owner (issue #11).
+                                canChangeType = viewModel.isOwner,
+                                onRename = { showRename = true },
+                                onMakeShared = { viewModel.setListType(true) },
+                                onMakePersonal = { showMakePersonal = true },
+                                onBulkEdit = { viewModel.enterEditMode() },
+                                onExport = { showExport = true },
+                                onImport = { showImport = true },
+                                onDelete = { showDeleteList = true },
                             )
                         }
-                        Spacer(Modifier.width(4.dp))
-                        ChecklistOverflowMenu(
-                            viewModel,
-                            hasItems = state.hasItems,
-                            // Cambio tipo solo per l'owner (issue #11).
-                            canChangeType = viewModel.isOwner,
-                            isShared = state.isShared,
-                            onMakeShared = { viewModel.setListType(true) },
-                            onMakePersonal = { showMakePersonal = true },
-                            onBulkEdit = { viewModel.enterEditMode() },
-                            onExport = { showExport = true },
-                            onImport = { showImport = true },
-                            onDelete = { showDeleteList = true },
-                        )
-                    }
-                },
-            )
+                    },
+                )
+                SearchBarSlot(
+                    searchShown && editState == null, state.query, viewModel::onQueryChange,
+                    stringResource(R.string.cd_search_item), onClose = closeSearch,
+                )
+            }
             }
         },
         bottomBar = {
@@ -224,7 +229,7 @@ fun ChecklistDetailScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    OutlinedTextField(
+                    SpeseTextField(
                         value = newItem,
                         onValueChange = { newItem = it },
                         modifier = Modifier.weight(1f),
@@ -254,32 +259,16 @@ fun ChecklistDetailScreen(
                     editState = editState,
                     onEdit = viewModel::editLocal,
                 )
-                // Lista del tutto vuota (nessun item e nessuna categoria): messaggio, niente barra.
-                state.list?.let { it.items.isEmpty() && it.categories.isEmpty() } == true -> Text(
-                    stringResource(R.string.cd_empty),
-                    Modifier.align(Alignment.Center).padding(32.dp),
-                    style = MaterialTheme.typography.bodyMedium,
+                // Lista del tutto vuota (nessun item e nessuna categoria).
+                state.list?.let { it.items.isEmpty() && it.categories.isEmpty() } == true -> EmptyState(
+                    icon = Icons.Default.Checklist,
+                    title = stringResource(R.string.empty_checklist_title),
+                    message = stringResource(R.string.cd_empty),
+                    modifier = Modifier.align(Alignment.Center),
                 )
                 else -> LazyColumn(Modifier.fillMaxSize()) {
-                    // Barra di ricerca + ordinamento (fisse in cima, scorrono con la lista).
-                    item {
-                        SpeseSearchField(
-                            query = state.query,
-                            onQueryChange = viewModel::onQueryChange,
-                            placeholder = stringResource(R.string.cd_search_item),
-                        )
-                    }
-                    item {
-                        SortBar(
-                            options = listOf(
-                                SortOption(ChecklistItemSort.ORDER, stringResource(R.string.cd_sort_order)),
-                                SortOption(ChecklistItemSort.NAME, stringResource(R.string.sort_name)),
-                                SortOption(ChecklistItemSort.CHECKED, stringResource(R.string.cd_sort_checked)),
-                            ),
-                            criteria = state.sortCriteria,
-                            onToggle = viewModel::onSortToggle,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                        )
+                    if (state.query.isBlank() && state.totalCount > 0) {
+                        item { CartProgress(state.checkedCount, state.totalCount) }
                     }
                     if (state.rows.isEmpty()) {
                         item {
@@ -327,6 +316,12 @@ fun ChecklistDetailScreen(
                                 onToggleSelect = { viewModel.selection.toggle(row.item.id) },
                                 showPendingSync = state.showPendingSync,
                             )
+                            is ChecklistRow.CartHeader -> Text(
+                                stringResource(R.string.cd_cart_section, row.count),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 20.dp, top = 20.dp, bottom = 4.dp),
+                            )
                         }
                     }
                 }
@@ -360,7 +355,7 @@ fun ChecklistDetailScreen(
     if (showDeleteSelectedItems) {
         ConfirmDialog(
             title = stringResource(R.string.checklist_items_delete_selected_title),
-            message = stringResource(R.string.checklist_items_delete_selected_message, sel.selectedIds.size),
+            message = pluralStringResource(R.plurals.checklist_items_delete_selected_message, sel.selectedIds.size, sel.selectedIds.size),
             onConfirm = { viewModel.deleteSelectedItems() },
             onDismiss = { showDeleteSelectedItems = false },
         )
@@ -477,12 +472,12 @@ private fun RenameListDialog(
     onConfirm: (String) -> Unit,
 ) {
     var name by remember { mutableStateOf(currentName) }
-    SpeseDialog(
+    SpeseFormBottomSheet(
+        icon = Icons.Default.DriveFileRenameOutline,
         title = stringResource(R.string.cd_rename_list),
         onDismiss = onDismiss,
-        icon = Icons.Outlined.DriveFileRenameOutline,
         content = {
-            OutlinedTextField(
+            SpeseTextField(autoFocus = true, 
                 value = name,
                 onValueChange = { name = it },
                 label = { Text(stringResource(R.string.name)) },
@@ -499,16 +494,16 @@ private fun RenameListDialog(
 @Composable
 private fun ImportDialog(onDismiss: () -> Unit, onImport: (String) -> Unit) {
     var text by remember { mutableStateOf("") }
-    SpeseDialog(
+    SpeseFormBottomSheet(
+        icon = Icons.Default.FileDownload,
         title = stringResource(R.string.cd_import_title),
         onDismiss = onDismiss,
-        icon = Icons.Outlined.FileDownload,
         content = {
             Text(
                 stringResource(R.string.cd_import_help),
                 style = MaterialTheme.typography.bodySmall,
             )
-            OutlinedTextField(
+            SpeseTextField(
                 value = text,
                 onValueChange = { text = it },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -541,9 +536,9 @@ private fun LaunchedShare(token: String, onShared: () -> Unit) {
 @Composable
 private fun ChecklistOverflowMenu(
     viewModel: ChecklistDetailViewModel,
-    hasItems: Boolean,
+    state: ChecklistDetailUiState,
     canChangeType: Boolean,
-    isShared: Boolean,
+    onRename: () -> Unit,
     onMakeShared: () -> Unit,
     onMakePersonal: () -> Unit,
     onBulkEdit: () -> Unit,
@@ -551,7 +546,24 @@ private fun ChecklistOverflowMenu(
     onImport: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val hasItems = state.hasItems
+    val isShared = state.isShared
     OverflowMenu { dismiss ->
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.cd_rename_list)) },
+            onClick = { dismiss(); onRename() },
+        )
+        // Toggle unico comprimi/espandi tutto (solo se ci sono categorie).
+        if (state.hasCategories) {
+            DropdownMenuItem(
+                text = {
+                    Text(stringResource(
+                        if (state.allCollapsed) R.string.cd_menu_expand_all else R.string.cd_menu_collapse_all,
+                    ))
+                },
+                onClick = { dismiss(); viewModel.toggleCollapseAll() },
+            )
+        }
         // Modifica lista (bulk edit: riordino/editing multiplo di categorie e articoli).
         DropdownMenuItem(
             text = { Text(stringResource(R.string.cd_edit_list)) },
@@ -605,11 +617,29 @@ private fun ChecklistOverflowMenu(
     }
 }
 
+@Composable
+private fun CartProgress(checked: Int, total: Int) {
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+        Text(
+            stringResource(R.string.cd_cart_progress, checked, total),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        LinearProgressIndicator(
+            progress = { checked.toFloat() / total },
+            drawStopIndicator = {},
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+        )
+    }
+}
+
 private fun rowKey(row: ChecklistRow): String = when (row) {
     is ChecklistRow.CategoryHeader -> "c${row.category.id}"
     is ChecklistRow.Item -> "i${row.item.id}"
+    is ChecklistRow.CartHeader -> "cart"
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CategoryHeaderRow(
     row: ChecklistRow.CategoryHeader,
@@ -617,10 +647,18 @@ private fun CategoryHeaderRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    var menu by remember { mutableStateOf(false) }
     TreeIndent(
         depth = row.depth,
         isLastChild = row.isLastChild,
-        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = onToggleCollapse,
+                onLongClick = { menu = true },
+                onLongClickLabel = stringResource(R.string.cd_edit_category),
+            )
+            .padding(start = 8.dp, end = 4.dp, top = 8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // Freccetta larga quanto una colonna di indentazione (28dp) e centrata: così la guida
@@ -644,7 +682,7 @@ private fun CategoryHeaderRow(
                 textDecoration = if (row.completed) TextDecoration.LineThrough else null,
                 color = if (row.completed) MaterialTheme.colorScheme.onSurfaceVariant
                     else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.clickable { onToggleCollapse() }.padding(vertical = 8.dp),
+                modifier = Modifier.weight(1f, fill = false).padding(vertical = 12.dp),
             )
             // Badge: se la categoria contiene articoli mostra "spuntati/totale" (es. 2/3, issue #21);
             // altrimenti (nessun articolo, solo sottocategorie) il numero di sottoelementi diretti.
@@ -653,13 +691,16 @@ private fun CategoryHeaderRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 8.dp),
             )
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.cd_edit_category))
-            }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.editor_delete_category), tint = SpeseTheme.colors.danger)
-            }
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.cd_edit_category)) },
+                onClick = { menu = false; onEdit() },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.editor_delete_category), color = SpeseTheme.colors.danger) },
+                onClick = { menu = false; onDelete() },
+            )
         }
     }
 }
@@ -747,10 +788,10 @@ private fun AssignCategoryDialog(
         if (showNoneOption) add(noneValue to noneLabel)
         addAll(categories.map { it.id to it.name })
     }
-    SpeseDialog(
+    SpeseFormBottomSheet(
+        icon = Icons.Default.DriveFileMove,
         title = stringResource(R.string.cd_move_to_category),
         onDismiss = onDismiss,
-        icon = Icons.Default.DriveFileMove,
         content = {
             Text(stringResource(R.string.cd_move_message, count))
             ReadOnlyPickerField(
@@ -774,12 +815,12 @@ private fun NewCategoryDialog(
 ) {
     var name by remember { mutableStateOf("") }
     var parentId by remember { mutableStateOf<Long?>(null) }
-    SpeseDialog(
+    SpeseFormBottomSheet(
+        icon = Icons.Default.CreateNewFolder,
         title = stringResource(R.string.editor_new_category),
         onDismiss = onDismiss,
-        icon = Icons.Default.CreateNewFolder,
         content = {
-            OutlinedTextField(
+            SpeseTextField(autoFocus = true, 
                 value = name,
                 onValueChange = { name = it },
                 label = { Text(stringResource(R.string.name)) },
@@ -826,14 +867,13 @@ private fun CategoryEditDialog(
 ) {
     var name by remember { mutableStateOf(category.name) }
     var parentId by remember { mutableStateOf(category.parentId) }
-    SpeseDialog(
+    SpeseFormBottomSheet(
+        icon = Icons.Default.CreateNewFolder,
         title = stringResource(R.string.cd_category_title),
         onDismiss = onDismiss,
-        icon = Icons.Default.CreateNewFolder,
-        // Elimina in basso a sinistra (danger), separato da Annulla/Salva a destra.
         onDelete = onDelete,
         content = {
-            OutlinedTextField(
+            SpeseTextField(autoFocus = true, 
                 value = name,
                 onValueChange = { name = it },
                 label = { Text(stringResource(R.string.name)) },
@@ -856,26 +896,37 @@ private fun CategoryEditDialog(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ExportChoiceSheet(onDismiss: () -> Unit, onChoose: (ExportFilter) -> Unit) {
-    SpeseBottomSheet(onDismiss = onDismiss, title = stringResource(R.string.cd_export_title)) {
+    SpeseBottomSheet(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.cd_export_title),
+        icon = Icons.Default.FileUpload,
+    ) {
         listOf(
             Triple(ExportFilter.ALL, R.string.cd_export_all, R.string.cd_export_all_hint),
             Triple(ExportFilter.UNCHECKED, R.string.cd_export_unchecked, null),
             Triple(ExportFilter.CHECKED, R.string.cd_export_checked, null),
         ).forEach { (filter, label, hint) ->
-            Column(
+            Row(
                 Modifier
                     .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .clickable { onChoose(filter) }
-                    .padding(vertical = 12.dp),
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
-                if (hint != null) {
-                    Text(
-                        stringResource(hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(label), style = MaterialTheme.typography.titleSmall)
+                    if (hint != null) {
+                        Text(
+                            stringResource(hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
             }
         }
     }

@@ -1,11 +1,14 @@
 package com.dcapps.spese.feature.expenses
 
+import com.dcapps.spese.ui.components.InitialAvatar
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SwapHoriz
+import com.dcapps.spese.ui.components.SpeseFormBottomSheet
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -20,7 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.dcapps.spese.R
 import com.dcapps.spese.core.model.ExpensesListParticipant
-import com.dcapps.spese.ui.components.SpeseDialog
 
 /**
  * Dialog per trasferire la proprietà della lista: si può scegliere solo un partecipante
@@ -36,10 +38,10 @@ fun TransferOwnerDialog(
     val candidates = participants.filter { it.userId != ownerId && !it.isGuest }
     var selected by remember { mutableStateOf(candidates.firstOrNull()?.userId) }
 
-    SpeseDialog(
+    SpeseFormBottomSheet(
+        icon = Icons.Default.SwapHoriz,
         title = stringResource(R.string.detail_transfer_owner),
         onDismiss = onDismiss,
-        icon = Icons.Outlined.SwapHoriz,
         content = {
             if (candidates.isEmpty()) {
                 Text(
@@ -62,7 +64,8 @@ fun TransferOwnerDialog(
                             selected = selected == p.userId,
                             onClick = { selected = p.userId },
                         )
-                        Text(participantLabel(p), modifier = Modifier.padding(start = 8.dp))
+                        Box(Modifier.padding(start = 8.dp)) { InitialAvatar(participantLabel(p)) }
+                        Text(participantLabel(p))
                     }
                 }
             }

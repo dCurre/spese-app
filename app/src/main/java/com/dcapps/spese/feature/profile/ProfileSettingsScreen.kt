@@ -1,5 +1,22 @@
 package com.dcapps.spese.feature.profile
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalConfiguration
+import com.dcapps.spese.ui.theme.ThemeTokens
+import com.dcapps.spese.ui.theme.DefaultTokens
+import com.dcapps.spese.ui.theme.LightTokens
+import com.dcapps.spese.ui.theme.DarkTokens
+import com.dcapps.spese.ui.theme.LegacyTokens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -65,7 +82,7 @@ fun ProfileSettingsScreen(
             // Lingua — sezione a righe (stile app: intestazione + chip + divisore).
             SettingsSection(title = stringResource(R.string.profile_language)) {
                 val currentLang = user?.appLanguagePreference?.takeIf { it.isNotBlank() }
-                    ?: LocaleManager.currentLanguage()
+                    ?: LocaleManager.currentLanguage().ifBlank { LocalConfiguration.current.locales[0].language }
                 SelectableChip(stringResource(R.string.profile_language_it), currentLang == "it") { viewModel.setLanguage("it") }
                 SelectableChip(stringResource(R.string.profile_language_en), currentLang == "en") { viewModel.setLanguage("en") }
             }
@@ -74,12 +91,18 @@ fun ProfileSettingsScreen(
 
             // Tema
             SettingsSection(title = stringResource(R.string.profile_theme)) {
-                val current = user?.appThemePreference ?: "default"
-                SelectableChip(stringResource(R.string.profile_theme_default), current == "default") { viewModel.setTheme("default") }
-                SelectableChip(stringResource(R.string.profile_theme_light), current == "light") { viewModel.setTheme("light") }
-                SelectableChip(stringResource(R.string.profile_theme_dark), current == "dark") { viewModel.setTheme("dark") }
-                SelectableChip(stringResource(R.string.profile_theme_legacy), current == "legacy") { viewModel.setTheme("legacy") }
-                SelectableChip(stringResource(R.string.profile_theme_auto), current == "auto") { viewModel.setTheme("auto") }
+                val guestTheme by viewModel.guestTheme.collectAsStateWithLifecycle()
+                val current = user?.appThemePreference ?: guestTheme
+                listOf(
+                    Triple("default", R.string.profile_theme_default, listOf(DefaultTokens)),
+                    Triple("light", R.string.profile_theme_light, listOf(LightTokens)),
+                    Triple("dark", R.string.profile_theme_dark, listOf(DarkTokens)),
+                    Triple("legacy", R.string.profile_theme_legacy, listOf(LegacyTokens)),
+                    // Automatico: metà chiaro e metà scuro, segue il sistema.
+                    Triple("auto", R.string.profile_theme_auto, listOf(LightTokens, DarkTokens)),
+                ).forEach { (key, label, tokens) ->
+                    ThemeTile(stringResource(label), tokens, current == key) { viewModel.setTheme(key) }
+                }
             }
 
             HorizontalDivider(color = SpeseTheme.colors.divider)
@@ -93,6 +116,47 @@ fun ProfileSettingsScreen(
                 onCheckedChange = { viewModel.setShowPendingSyncBadges(it) },
             )
         }
+    }
+}
+
+/** Scelta del tema: una miniatura con i colori veri (sfondo, card, primario) e il nome sotto. */
+@Composable
+private fun ThemeTile(label: String, tokens: List<ThemeTokens>, selected: Boolean, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .width(96.dp)
+            .padding(bottom = 8.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(72.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .border(
+                    width = if (selected) 3.dp else 1.dp,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    shape = RoundedCornerShape(14.dp),
+                ),
+        ) {
+            tokens.forEach { t ->
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().background(t.bgPage).padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(Modifier.fillMaxWidth().height(28.dp).background(t.bgCard, RoundedCornerShape(6.dp)))
+                    Box(Modifier.fillMaxWidth(0.7f).height(14.dp).background(t.brand, RoundedCornerShape(7.dp)))
+                }
+            }
+        }
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }
 

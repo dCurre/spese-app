@@ -1,18 +1,22 @@
 package com.dcapps.spese.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,62 +31,66 @@ import com.dcapps.spese.core.prefs.SortCriterion
 data class SortOption<K>(val key: K, val label: String)
 
 /**
- * Barra di ordinamento MULTI-CAMPO a cascata: una riga di chip (uno per criterio disponibile).
- * L'utente tocca i criteri nell'ordine di priorità che vuole; ogni chip attivo mostra il suo numero
- * di priorità (1-based) e la freccia della sua direzione. Il tap è un ciclo a 3 stati
- * (aggiungi asc → desc → rimuovi), la cui logica sta in [SortCriterion.toggled] lato ViewModel.
- *
- * Nessun limite al numero di criteri attivi: la cascata può includere tutti i campi disponibili.
+ * Icona "ordina" per la barra in alto: apre il menu dei criteri (vedi [SortMenuItems]). Il pallino
+ * segnala che c'è un ordinamento scelto dall'utente.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun <K> SortBar(
+fun <K> SortAction(
     options: List<SortOption<K>>,
     criteria: List<SortCriterion<K>>,
     onToggle: (K) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        options.forEach { option ->
-            val index = criteria.indexOfFirst { it.key == option.key }
-            val selected = index >= 0
-            val ascending = if (selected) criteria[index].ascending else true
-            FilterChip(
-                selected = selected,
-                onClick = { onToggle(option.key) },
-                label = {
-                    // Sul chip attivo prefissa il numero di priorità (es. "1 · Nome").
-                    Text(if (selected) "${index + 1} · ${option.label}" else option.label)
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            BadgedBox(
+                badge = {
+                    if (criteria.isNotEmpty()) Badge(containerColor = MaterialTheme.colorScheme.primary)
                 },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                    selectedTrailingIconColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-                // Bordo più contrastato dei default Material (poco visibili su sfondo scuro).
-                border = FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = selected,
-                    borderColor = MaterialTheme.colorScheme.outline,
-                    borderWidth = 1.dp,
-                ),
-                trailingIcon = if (selected) {
-                    {
-                        Icon(
-                            imageVector = if (ascending) Icons.Default.ArrowUpward
-                            else Icons.Default.ArrowDownward,
-                            contentDescription = if (ascending) stringResource(R.string.sort_ascending) else stringResource(R.string.sort_descending),
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                } else null,
-                modifier = Modifier.padding(vertical = 4.dp),
-            )
+            ) {
+                Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(R.string.action_sort))
+            }
         }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            SortMenuItems(options, criteria, onToggle)
+        }
+    }
+}
+
+/**
+ * Voci di ordinamento MULTI-CAMPO a cascata: l'utente tocca i criteri nell'ordine di priorità che
+ * vuole; ogni voce attiva mostra il numero di priorità (1-based) e la freccia della direzione. Il
+ * tap è un ciclo a 3 stati (asc → desc → rimuovi), la cui logica sta in [SortCriterion.toggled].
+ * Il menu resta aperto, così si può comporre la cascata.
+ */
+@Composable
+fun <K> SortMenuItems(
+    options: List<SortOption<K>>,
+    criteria: List<SortCriterion<K>>,
+    onToggle: (K) -> Unit,
+) {
+    options.forEach { option ->
+        val index = criteria.indexOfFirst { it.key == option.key }
+        DropdownMenuItem(
+            text = { Text(option.label) },
+            onClick = { onToggle(option.key) },
+            leadingIcon = {
+                if (index >= 0) {
+                    val ascending = criteria[index].ascending
+                    Icon(
+                        imageVector = if (ascending) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
+                        contentDescription = stringResource(
+                            if (ascending) R.string.sort_ascending else R.string.sort_descending,
+                        ),
+                    )
+                } else {
+                    Spacer(Modifier.size(24.dp))
+                }
+            },
+            trailingIcon = if (index >= 0) {
+                { Text("${index + 1}", color = MaterialTheme.colorScheme.primary) }
+            } else null,
+        )
     }
 }

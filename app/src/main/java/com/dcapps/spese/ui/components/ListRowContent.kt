@@ -28,7 +28,9 @@ fun RowScope.ListRowContent(
     modifier: Modifier = Modifier,
     subtitle: (@Composable RowScope.() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
 ) {
+    leading?.invoke()
     Column(modifier = Modifier.weight(1f).then(modifier)) {
         Text(
             title,

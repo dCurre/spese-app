@@ -1,5 +1,12 @@
 package com.dcapps.spese.feature.auth
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.colorResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -30,8 +37,8 @@ import androidx.compose.ui.unit.sp
 import com.dcapps.spese.R
 
 /**
- * Schermata di login. Sfondo verde coerente con l'icona dell'app; unico metodo di accesso:
- * bottone "Accedi con Google" nello stile ufficiale (sfondo bianco, logo G, testo).
+ * Schermata di login: logo e nome al centro con il tema dell'app, azioni in basso (a portata di
+ * pollice). Accesso con Google (bottone nello stile ufficiale) oppure come ospite.
  */
 @Composable
 fun SignInScreen(
@@ -45,50 +52,61 @@ fun SignInScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF1D9E75))
-            .padding(32.dp),
+            .background(MaterialTheme.colorScheme.background)
+            .safeDrawingPadding()
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
     ) {
-        Text(
-            text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.displaySmall,
-            color = Color.White,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            text = stringResource(R.string.signin_tagline),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.White.copy(alpha = 0.9f),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 8.dp, bottom = 48.dp),
-        )
-
-        if (state.isLoading) {
-            CircularProgressIndicator(modifier = Modifier.size(32.dp), color = Color.White)
-        } else {
-            GoogleSignInButton(onClick = { onGoogleSignIn(context) })
-            // Ingresso senza account (guest-first): usa l'app in locale, login opzionale dopo.
-            TextButton(
-                onClick = onContinueAsGuest,
-                modifier = Modifier.padding(top = 16.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.signin_continue_guest),
-                    color = Color.White,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Image(
+                painterResource(R.drawable.ic_launcher_foreground),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(112.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(colorResource(R.color.ic_launcher_background)),
+            )
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 20.dp),
+            )
+            Text(
+                text = stringResource(R.string.signin_tagline),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
 
         state.error?.let { error ->
             Text(
                 text = error,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 24.dp),
+                modifier = Modifier.padding(bottom = 16.dp),
             )
+        }
+
+        if (state.isLoading) {
+            CircularProgressIndicator(modifier = Modifier.size(32.dp))
+        } else {
+            GoogleSignInButton(onClick = { onGoogleSignIn(context) })
+            // Ingresso senza account (guest-first): usa l'app in locale, login opzionale dopo.
+            TextButton(
+                onClick = onContinueAsGuest,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            ) {
+                Text(stringResource(R.string.signin_continue_guest), fontWeight = FontWeight.Medium)
+            }
         }
     }
 }
@@ -99,13 +117,15 @@ fun SignInScreen(
 private fun GoogleSignInButton(onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(26.dp),
         color = Color.White,
         shadowElevation = 2.dp,
-        modifier = Modifier.height(48.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = Modifier.fillMaxWidth().height(52.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
             modifier = Modifier.padding(horizontal = 16.dp),
         ) {
             Image(

@@ -5,7 +5,9 @@ da fare: aggiornare qui (spuntare / rimuovere quando completato).
 
 ## Bug
 
-_(nessun bug aperto)_
+- [ ] Fuso orario a ovest di Greenwich: le spese sincronizzate mostrano il giorno precedente
+  (`InstantSerializer` legge la data come mezzanotte UTC, la UI la formatta nel fuso locale).
+- [ ] Statistiche spese da ospite: "Accedi per vedere" con bottone "Riprova" invece di "Accedi".
 
 ## Sicurezza (residui dell'audit 2026-11-26)
 

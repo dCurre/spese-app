@@ -2,41 +2,42 @@ package com.dcapps.spese.feature.expenses
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.outlined.Receipt
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,8 +45,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dcapps.spese.R
 import com.dcapps.spese.core.model.Expense
@@ -56,15 +65,18 @@ import com.dcapps.spese.core.util.toShortDate
 import com.dcapps.spese.ui.components.AutocompleteField
 import com.dcapps.spese.ui.components.DateField
 import com.dcapps.spese.ui.components.ReadOnlyPickerField
-import com.dcapps.spese.ui.components.SpeseDialog
+import com.dcapps.spese.ui.components.SpeseFilterChip
 import com.dcapps.spese.ui.theme.SpeseTheme
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /**
- * Dialog di creazione/modifica spesa: nome, importo (>0), chi ha pagato (partecipante),
- * tipologia. La data è impostata a ora corrente (il date picker arriverà con la UI completa).
+ * Foglio a tutta altezza di creazione/modifica spesa: importo grande in testa, nome, tipologia a
+ * chip, chi ha pagato e data affiancati, divisione tra i partecipanti, "Salva" fisso in basso.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,10 +89,11 @@ fun ExpenseDialog(
     personalOwnerId: Long? = null,
     // Nomi di spese già presenti, per l'autocomplete del campo nome.
     nameSuggestions: List<String> = emptyList(),
-    // Se true, il dialog è in modalità "crea" anche se [expense] è valorizzato (usato da "Ripeti").
+    // Se true, il foglio è in modalità "crea" anche se [expense] è valorizzato (usato da "Ripeti").
     forceCreate: Boolean = false,
     onDismiss: () -> Unit,
     onDelete: (() -> Unit)? = null,
+    onRepeat: (() -> Unit)? = null,
     onConfirm: (name: String, amount: BigDecimal, ownerId: Long, date: Instant, typeId: Long?, shares: Map<Long, Int>) -> Unit,
 ) {
     val isEdit = expense != null && !forceCreate
@@ -95,6 +108,8 @@ fun ExpenseDialog(
                 ?: participants.firstOrNull()?.userId,
         )
     }
+    // I partecipanti possono arrivare a foglio già aperto: il default si ricalcola finché non si sceglie.
+    val ownerId = selectedOwnerId ?: participants.firstOrNull()?.userId
     var selectedTypeId by remember {
         mutableStateOf(expense?.expenseTypeId ?: expenseTypes.firstOrNull()?.id)
     }
@@ -109,18 +124,53 @@ fun ExpenseDialog(
     val amount = amountText.replace(",", ".").toBigDecimalOrNull()
     val valid = name.isNotBlank() &&
         amount != null && amount.signum() > 0 &&
-        selectedOwnerId != null &&
+        ownerId != null &&
         (!showShares || participants.any { shareOf(it.userId) > 0 })
 
-    SpeseDialog(
-        title = if (isEdit) stringResource(R.string.expense_edit_title)
-            else stringResource(R.string.detail_new_expense),
-        onDismiss = onDismiss,
-        icon = Icons.Outlined.Receipt,
-        // In modifica: elimina in basso a sinistra (danger), separato da Annulla/Salva a destra.
-        onDelete = if (isEdit) onDelete else null,
-        content = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+    // Spesa nuova: la tastiera numerica si apre subito sull'importo.
+    val amountFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (expense == null) amountFocus.requestFocus() }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            Modifier
+                .fillMaxHeight()
+                .imePadding()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 16.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(if (isEdit) R.string.expense_edit_title else R.string.detail_new_expense),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                if (isEdit && onRepeat != null) {
+                    IconButton(onClick = onRepeat) {
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.detail_repeat_expense))
+                    }
+                }
+                if (isEdit && onDelete != null) {
+                    IconButton(onClick = onDelete) {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = stringResource(R.string.action_delete),
+                            tint = SpeseTheme.colors.danger,
+                        )
+                    }
+                }
+            }
+
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                AmountInput(
+                    value = amountText,
+                    onValueChange = { amountText = it },
+                    isError = amountText.isNotBlank() && (amount == null || amount.signum() <= 0),
+                    modifier = Modifier.focusRequester(amountFocus),
+                )
                 // Nome con autocomplete dai nomi di spese già presenti.
                 AutocompleteField(
                     value = name,
@@ -128,23 +178,41 @@ fun ExpenseDialog(
                     suggestions = nameSuggestions,
                     label = stringResource(R.string.name),
                 )
-                OutlinedTextField(
-                    value = amountText,
-                    onValueChange = { amountText = it },
-                    label = { Text(stringResource(R.string.expense_amount)) },
-                    singleLine = true,
-                    isError = amountText.isNotBlank() && (amount == null || amount.signum() <= 0),
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                )
 
-                // "Chi ha pagato" solo per le liste condivise: in quelle personali è sempre
-                // il proprietario, quindi il campo sarebbe superfluo.
-                if (!isPersonal) {
-                    ReadOnlyPickerField(
-                        label = stringResource(R.string.expense_who_paid),
-                        options = participants.map { it.userId to participantLabel(it) },
-                        selectedId = selectedOwnerId,
-                        onSelect = { selectedOwnerId = it },
+                if (expenseTypes.isNotEmpty()) {
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        expenseTypes.forEach { type ->
+                            SpeseFilterChip(
+                                selected = type.id == selectedTypeId,
+                                onClick = { selectedTypeId = type.id },
+                                label = type.name,
+                            )
+                        }
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // "Chi ha pagato" solo per le liste condivise: in quelle personali è sempre
+                    // il proprietario, quindi il campo sarebbe superfluo.
+                    if (!isPersonal) {
+                        ReadOnlyPickerField(
+                            label = stringResource(R.string.expense_who_paid),
+                            options = participants.map { it.userId to participantLabel(it) },
+                            selectedId = ownerId,
+                            onSelect = { selectedOwnerId = it },
+                            // Più largo della data: i nomi sono lunghi, "Oggi" no.
+                            modifier = Modifier.weight(1.5f).padding(top = 8.dp),
+                        )
+                    }
+                    DateField(
+                        label = stringResource(R.string.expense_date),
+                        displayText = compactDate(selectedDate),
+                        selectedUtcMillis = selectedDate.toEpochMilli(),
+                        onDateSelected = { selectedDate = Instant.ofEpochMilli(it) },
+                        modifier = Modifier.weight(1f).padding(top = 8.dp),
                     )
                 }
 
@@ -156,41 +224,82 @@ fun ExpenseDialog(
                         onShareChange = { userId, share -> shares = shares + (userId to share) },
                     )
                 }
-
-                if (expenseTypes.isNotEmpty()) {
-                    ReadOnlyPickerField(
-                        label = stringResource(R.string.expense_type),
-                        options = expenseTypes.map { it.id to it.name },
-                        selectedId = selectedTypeId,
-                        onSelect = { selectedTypeId = it },
-                    )
-                }
-
-                DateField(
-                    label = stringResource(R.string.expense_date),
-                    displayText = selectedDate.toShortDate(),
-                    selectedUtcMillis = selectedDate.toEpochMilli(),
-                    onDateSelected = { selectedDate = Instant.ofEpochMilli(it) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                )
             }
-        },
-        confirmText = stringResource(R.string.action_save),
-        onConfirm = {
-            // Senza partecipanti caricati (offline) le quote non sono modificabili: restano quelle salvate.
-            val finalShares = if (showShares) {
-                participants.associate { it.userId to shareOf(it.userId) }.filterValues { it != 1 }
-            } else expense?.shares ?: emptyMap()
-            onConfirm(name, amount!!, selectedOwnerId!!, selectedDate, selectedTypeId, finalShares)
-        },
-        confirmEnabled = valid,
+
+            Button(
+                onClick = {
+                    // Senza partecipanti caricati (offline) le quote non sono modificabili: restano quelle salvate.
+                    val finalShares = if (showShares) {
+                        participants.associate { it.userId to shareOf(it.userId) }.filterValues { it != 1 }
+                    } else expense?.shares ?: emptyMap()
+                    onConfirm(name, amount!!, ownerId!!, selectedDate, selectedTypeId, finalShares)
+                },
+                enabled = valid,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 52.dp),
+            ) {
+                Text(stringResource(R.string.action_save))
+            }
+        }
+    }
+}
+
+/** "Oggi", "Ieri" o gg/mm/aa. */
+@Composable
+private fun compactDate(date: Instant): String {
+    val day = date.atZone(ZoneId.systemDefault()).toLocalDate()
+    val today = LocalDate.now()
+    return when (day) {
+        today -> stringResource(R.string.date_today)
+        today.minusDays(1) -> stringResource(R.string.date_yesterday)
+        else -> day.format(DateTimeFormatter.ofPattern("dd/MM/yy"))
+    }
+}
+
+/** Importo grande e centrato, con tastiera numerica. */
+@Composable
+private fun AmountInput(
+    value: String,
+    onValueChange: (String) -> Unit,
+    isError: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringResource(R.string.expense_amount)
+    val color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    val style = MaterialTheme.typography.displayMedium.copy(
+        color = color,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
     )
+    var focused by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = modifier
+                .fillMaxWidth()
+                .onFocusChanged { focused = it.isFocused }
+                .semantics { contentDescription = label },
+            textStyle = style,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            decorationBox = { field ->
+                Box(contentAlignment = Alignment.Center) {
+                    if (value.isEmpty() && !focused) {
+                        Text("0,00", style = style.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)))
+                    }
+                    field()
+                }
+            },
+        )
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 private const val MAX_SHARE = 99
 
 /**
- * "Divisa tra": una riga per partecipante con iniziale, quanto paga e interruttore incluso/escluso.
+ * "Divisa tra": una riga per partecipante con spunta incluso/escluso e quanto paga.
  * Toccando l'importo si apre il controllo della quota (x2 = paga due quote).
  */
 @Composable
@@ -228,22 +337,20 @@ private fun SharesSection(
         val on = share > 0
         val dim = if (on) 1f else 0.5f
         Row(
-            Modifier.fillMaxWidth().padding(vertical = 2.dp),
+            Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                Modifier.size(30.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    participantLabel(p).take(1).uppercase(),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = dim),
-                )
-            }
+            Checkbox(
+                checked = on,
+                onCheckedChange = { checked ->
+                    onShareChange(p.userId, if (checked) 1 else 0)
+                    if (!checked && expandedId == p.userId) expandedId = null
+                },
+                modifier = Modifier.semantics { contentDescription = participantLabel(p) },
+            )
             Text(
                 participantLabel(p),
-                Modifier.weight(1f).padding(horizontal = 10.dp),
+                Modifier.weight(1f).padding(horizontal = 4.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = dim),
             )
@@ -276,13 +383,6 @@ private fun SharesSection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Switch(
-                checked = on,
-                onCheckedChange = { checked ->
-                    onShareChange(p.userId, if (checked) 1 else 0)
-                    if (!checked && expandedId == p.userId) expandedId = null
-                },
-            )
         }
         if (on && expandedId == p.userId) {
             Row(

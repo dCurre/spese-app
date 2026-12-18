@@ -1,23 +1,22 @@
 package com.dcapps.spese.feature.prices
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import com.dcapps.spese.ui.components.SpeseTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ShoppingCart
+import com.dcapps.spese.ui.components.SpeseFormBottomSheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -33,7 +32,6 @@ import com.dcapps.spese.R
 import com.dcapps.spese.core.model.Purchase
 import com.dcapps.spese.ui.components.AutocompleteField
 import com.dcapps.spese.ui.components.DateField
-import com.dcapps.spese.ui.components.SpeseDialog
 import com.dcapps.spese.ui.theme.SpeseTheme
 import java.time.Instant
 import java.time.LocalDate
@@ -76,27 +74,28 @@ fun NewPurchaseDialog(
     val qty = qtyText.replace(",", ".").toDoubleOrNull()
     val valid = price != null && price > 0 && qty != null && qty > 0 && unitId != null
 
-    SpeseDialog(
+    SpeseFormBottomSheet(
+        icon = Icons.Default.ShoppingCart,
         title = if (purchase == null) stringResource(R.string.purchase_new_title)
             else stringResource(R.string.purchase_edit_title),
         onDismiss = onDismiss,
-        icon = Icons.Outlined.ShoppingCart,
-        // In modifica: elimina in basso a sinistra (danger), separato da Annulla/Salva a destra.
         onDelete = onDelete,
         deleteText = stringResource(R.string.product_delete_purchase),
         content = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(
+            Column {
+                SpeseTextField(
                     value = priceText,
                     onValueChange = { priceText = it },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     label = { Text(stringResource(R.string.purchase_price)) },
                     singleLine = true,
                     isError = priceText.isNotBlank() && (price == null || price <= 0),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
+                SpeseTextField(
                     value = qtyText,
                     onValueChange = { qtyText = it },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     label = {
                         Text(
                             if (unitSymbol != null) stringResource(R.string.purchase_quantity_unit, unitSymbol)
@@ -125,14 +124,14 @@ fun NewPurchaseDialog(
                 )
                 DateField(
                     label = stringResource(R.string.expense_date),
-                    displayText = purchaseDate.format(isoFmt),
+                    displayText = purchaseDate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
                     selectedUtcMillis = purchaseDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
                     onDateSelected = {
                         purchaseDate = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
                     },
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
-                OutlinedTextField(
+                SpeseTextField(
                     value = notes,
                     onValueChange = { notes = it },
                     label = { Text(stringResource(R.string.purchase_notes)) },

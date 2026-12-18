@@ -1,5 +1,11 @@
 package com.dcapps.spese.feature.about
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.dcapps.spese.BuildConfig
 import com.dcapps.spese.R
 import com.dcapps.spese.ui.components.SpeseTopAppBar
@@ -49,10 +54,14 @@ fun AboutScreen(onBack: () -> Unit) {
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            AsyncImage(
-                model = "https://spese-dc.web.app/assets/ic_logo.png",
+            // Stessa icona del launcher (sfondo + foreground dell'adaptive icon).
+            Image(
+                painterResource(R.drawable.ic_launcher_foreground),
                 contentDescription = stringResource(R.string.about_logo_desc),
-                modifier = Modifier.size(96.dp),
+                modifier = Modifier
+                    .size(96.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(colorResource(R.color.ic_launcher_background)),
             )
             Text(
                 stringResource(R.string.app_name),

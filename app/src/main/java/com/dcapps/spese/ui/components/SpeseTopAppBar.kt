@@ -1,5 +1,6 @@
 package com.dcapps.spese.ui.components
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
@@ -40,10 +41,10 @@ fun SpeseTopAppBar(
     TopAppBar(
         title = {
             if (onTitleEdit == null) {
-                Text(title)
+                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title)
+                    Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     IconButton(onClick = onTitleEdit) {
                         Icon(
                             Icons.Default.Edit,

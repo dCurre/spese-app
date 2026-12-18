@@ -1,5 +1,13 @@
 package com.dcapps.spese.feature.prices
 
+import com.dcapps.spese.ui.components.EmptyState
+import com.dcapps.spese.ui.components.SearchAction
+import com.dcapps.spese.ui.components.SearchBarSlot
+import com.dcapps.spese.ui.components.SortAction
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.filled.Sell
+import androidx.compose.ui.res.pluralStringResource
+import com.dcapps.spese.ui.components.RowCard
 import androidx.compose.foundation.background
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -63,9 +71,7 @@ import com.dcapps.spese.ui.components.SwipeToDeleteRow
 import com.dcapps.spese.ui.components.IconCount
 import com.dcapps.spese.ui.components.ListRowContent
 import com.dcapps.spese.ui.components.PendingSyncBadge
-import com.dcapps.spese.ui.components.SortBar
 import com.dcapps.spese.ui.components.SortOption
-import com.dcapps.spese.ui.components.SpeseSearchField
 import com.dcapps.spese.ui.components.SelectableRow
 import com.dcapps.spese.ui.components.SelectionTopBar
 import com.dcapps.spese.ui.components.SpeseTopAppBar
@@ -97,6 +103,10 @@ fun PriceListScreen(
     // Rinfresca al ritorno dal dettaglio prodotto (es. nuovi acquisti → conteggio/minimo prezzo).
     RefreshOnResume { viewModel.load() }
 
+    var searching by rememberSaveable { mutableStateOf(false) }
+    val searchShown = searching || state.query.isNotEmpty()
+    val closeSearch = { searching = false; viewModel.onQueryChange("") }
+
     Scaffold(
         topBar = {
             if (sel.selectionMode) {
@@ -106,7 +116,33 @@ fun PriceListScreen(
                     onDelete = { showDeleteSelected = true },
                 )
             } else {
-                SpeseTopAppBar(title = stringResource(R.string.prices_title))
+                Column {
+                    SpeseTopAppBar(
+                        title = stringResource(R.string.prices_title),
+                        actions = {
+                            SearchAction(searchShown, onOpen = { searching = true }, onClose = closeSearch)
+                            SortAction(
+                                options = listOf(
+                                    SortOption(ProductSort.NAME, stringResource(R.string.sort_name)),
+                                    SortOption(ProductSort.BRAND, stringResource(R.string.sort_brand)),
+                                ),
+                                criteria = state.sortCriteria,
+                                onToggle = { viewModel.onSortToggle(it) },
+                            )
+                            if (state.availableBrands.isNotEmpty()) {
+                                BrandFilterButton(
+                                    brands = state.availableBrands,
+                                    selected = state.brandFilter,
+                                    onApply = { viewModel.setBrandFilter(it) },
+                                )
+                            }
+                        },
+                    )
+                    SearchBarSlot(
+                        searchShown, state.query, viewModel::onQueryChange,
+                        stringResource(R.string.prices_search), onClose = closeSearch,
+                    )
+                }
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -121,44 +157,20 @@ fun PriceListScreen(
                     Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
                 ) {
-                    item {
-                        SpeseSearchField(
-                            query = state.query,
-                            onQueryChange = viewModel::onQueryChange,
-                            placeholder = stringResource(R.string.prices_search),
-                        )
-                    }
-                    item {
-                        // Ordinamento + bottone filtro marca affiancati.
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            SortBar(
-                                options = listOf(
-                                    SortOption(ProductSort.NAME, stringResource(R.string.sort_name)),
-                                    SortOption(ProductSort.BRAND, stringResource(R.string.sort_brand)),
-                                ),
-                                criteria = state.sortCriteria,
-                                onToggle = { viewModel.onSortToggle(it) },
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (state.availableBrands.isNotEmpty()) {
-                                BrandFilterButton(
-                                    brands = state.availableBrands,
-                                    selected = state.brandFilter,
-                                    onApply = { viewModel.setBrandFilter(it) },
-                                )
-                            }
-                        }
-                    }
                     if (state.visibleProducts.isEmpty()) {
                         item {
-                            Text(
-                                stringResource(R.string.prices_empty),
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(16.dp),
-                            )
+                            if (state.query.isNotBlank() || state.brandFilter.isNotEmpty()) {
+                                EmptyState(Icons.Default.Search, stringResource(R.string.no_results))
+                            } else {
+                                EmptyState(
+                                    icon = Icons.Default.Sell,
+                                    title = stringResource(R.string.empty_prices_title),
+                                    message = stringResource(R.string.prices_empty),
+                                    actionLabel = stringResource(R.string.prices_new_product),
+                                    onAction = { showCreate = true },
+                                    modifier = Modifier.fillParentMaxHeight(0.8f),
+                                )
+                            }
                         }
                     }
                     items(state.visibleProducts, key = { it.id }) { product ->
@@ -224,12 +236,13 @@ fun PriceListScreen(
                             }
                         }
                         // In selezione niente swipe-to-delete (si elimina dalla barra contestuale).
-                        if (sel.selectionMode) {
-                            rowContent()
-                        } else {
-                            SwipeToDeleteRow(onRequestDelete = { productToDelete = product }) { rowContent() }
+                        RowCard {
+                            if (sel.selectionMode) {
+                                rowContent()
+                            } else {
+                                SwipeToDeleteRow(onRequestDelete = { productToDelete = product }) { rowContent() }
+                            }
                         }
-                        RowDivider()
                     }
                 }
             }
@@ -260,7 +273,7 @@ fun PriceListScreen(
     if (showDeleteSelected) {
         ConfirmDialog(
             title = stringResource(R.string.products_delete_selected_title),
-            message = stringResource(R.string.products_delete_selected_message, sel.selectedIds.size),
+            message = pluralStringResource(R.plurals.products_delete_selected_message, sel.selectedIds.size, sel.selectedIds.size),
             onConfirm = { viewModel.deleteSelected() },
             onDismiss = { showDeleteSelected = false },
         )

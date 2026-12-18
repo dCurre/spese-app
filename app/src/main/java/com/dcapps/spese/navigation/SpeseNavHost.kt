@@ -50,7 +50,6 @@ import com.dcapps.spese.feature.prices.PriceListScreen
 import com.dcapps.spese.feature.profile.ProfileScreen
 import com.dcapps.spese.feature.profile.ProfileEditScreen
 import com.dcapps.spese.feature.profile.ProfileSettingsScreen
-import com.dcapps.spese.feature.profile.ProfileStatsScreen
 import com.dcapps.spese.feature.stats.StatsDashboardScreen
 import com.dcapps.spese.feature.sync.SyncIndicator
 import com.dcapps.spese.feature.update.UpdateScreen
@@ -69,7 +68,6 @@ object Routes {
     const val PROFILE = "profile"
     const val PROFILE_EDIT = "profile/edit"
     const val PROFILE_SETTINGS = "profile/settings"
-    const val PROFILE_STATS = "profile/stats"
     const val STATS_DASHBOARD = "stats/dashboard"
     const val ADMIN = "admin"
     const val ABOUT = "about"
@@ -209,7 +207,6 @@ fun SpeseNavHost(
                 ProfileScreen(
                     onOpenProfileDetail = { navController.navigate(Routes.PROFILE_EDIT) },
                     onOpenSettings = { navController.navigate(Routes.PROFILE_SETTINGS) },
-                    onOpenStats = { navController.navigate(Routes.PROFILE_STATS) },
                     onOpenStatsDashboard = { navController.navigate(Routes.STATS_DASHBOARD) },
                     onOpenAbout = { navController.navigate(Routes.ABOUT) },
                     onOpenAdmin = { navController.navigate(Routes.ADMIN) },
@@ -225,9 +222,6 @@ fun SpeseNavHost(
             }
             composable(Routes.PROFILE_SETTINGS) {
                 ProfileSettingsScreen(onBack = { navController.popBackStack() })
-            }
-            composable(Routes.PROFILE_STATS) {
-                ProfileStatsScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.STATS_DASHBOARD) {
                 StatsDashboardScreen(onBack = { navController.popBackStack() })
@@ -246,9 +240,8 @@ fun SpeseNavHost(
         // ogni schermata (prima, senza, finiva sotto la status bar / troppo in alto).
         SyncIndicator(
             modifier = Modifier
-                .align(Alignment.TopEnd)
-                .statusBarsPadding()
-                .padding(top = 6.dp, end = 10.dp),
+                .align(Alignment.TopCenter)
+                .statusBarsPadding(),
         )
       }
     }

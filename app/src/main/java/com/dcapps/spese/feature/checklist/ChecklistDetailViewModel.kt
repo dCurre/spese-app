@@ -38,31 +38,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Riga appiattita dell'albero checklist, per il rendering in una lista lineare. */
-sealed interface ChecklistRow {
-    data class CategoryHeader(
-        val category: ShoppingCategory,
-        val depth: Int,
-        val collapsed: Boolean = false,
-        // Numero di sottoelementi diretti (sottocategorie + articoli diretti): badge conteggio.
-        val directCount: Int = 0,
-        // Articoli spuntati / articoli totali (ricorsivi) per il badge "2/3" (issue #21).
-        val checkedItems: Int = 0,
-        val totalItems: Int = 0,
-        // true se la categoria ha articoli e sono TUTTI spuntati (ricorsivo): nome barrato.
-        val completed: Boolean = false,
-        // true se è l'ultimo figlio del suo gruppo: connettore albero "└─" invece di "├─".
-        val isLastChild: Boolean = false,
-    ) : ChecklistRow
-    data class Item(
-        val item: ShoppingItem,
-        val depth: Int,
-        val isLastChild: Boolean = false,
-    ) : ChecklistRow
-}
-
 /** Criterio di ordinamento degli item dentro ogni categoria. */
-enum class ChecklistItemSort { ORDER, NAME, CHECKED }
+enum class ChecklistItemSort { ORDER, NAME }
 
 /**
  * Esito del calcolo della categoria comune a una selezione di articoli (issue #17):
@@ -123,6 +100,9 @@ data class ChecklistDetailUiState(
             cats.flatMap { it.items + fromCats(it.children) }
         return l.items + fromCats(l.categories)
     }
+
+    val totalCount: Int get() = allItems().size
+    val checkedCount: Int get() = allItems().count { it.checked }
 
     /** C'è almeno un articolo (il toggle spunta/despunta ha senso solo allora). */
     val hasItems: Boolean get() = allItems().isNotEmpty()
@@ -530,76 +510,11 @@ class ChecklistDetailViewModel @Inject constructor(
             when (key) {
                 ChecklistItemSort.ORDER -> { i -> i.sortOrder }
                 ChecklistItemSort.NAME -> { i -> i.name.lowercase() }
-                // Spuntati per ultimi (false prima di true).
-                ChecklistItemSort.CHECKED -> { i -> i.checked }
             }
         } ?: compareBy { it.sortOrder } // default: ordine manuale
 
-    private fun matchesQuery(item: ShoppingItem, q: String): Boolean =
-        q.isBlank() || item.name.contains(q.trim(), ignoreCase = true)
-
-    /**
-     * Appiattisce l'albero in righe applicando ricerca e ordinamento:
-     *  - gli item sono ordinati dentro ciascuna categoria secondo [itemComparator];
-     *  - con una query attiva, si mostrano solo gli item corrispondenti e le categorie che
-     *    (anche nei discendenti) ne contengono almeno uno; le altre categorie spariscono.
-     */
-    private fun flatten(list: ShoppingList): List<ChecklistRow> {
-        val q = _uiState.value.query
-        val cmp = itemComparator()
-        val rows = mutableListOf<ChecklistRow>()
-        // Item senza categoria, in cima (depth 0: nessuna guida albero).
-        list.items.filter { matchesQuery(it, q) }.sortedWith(cmp).forEach { rows += ChecklistRow.Item(it, 0) }
-        val topCats = list.categories.sortedBy { it.sortOrder }.filter { q.isBlank() || categoryHasMatch(it, q) }
-        topCats.forEachIndexed { i, cat ->
-            appendCategory(cat, 0, rows, q, cmp, isLast = i == topCats.lastIndex)
-        }
-        return rows
-    }
-
-    /** True se la categoria o un suo discendente contiene almeno un item che matcha la query. */
-    private fun categoryHasMatch(cat: ShoppingCategory, q: String): Boolean =
-        cat.items.any { matchesQuery(it, q) } || cat.children.any { categoryHasMatch(it, q) }
-
-    /** Tutti gli articoli della categoria, diretti e nei discendenti (ricorsivo). */
-    private fun allItems(cat: ShoppingCategory): List<ShoppingItem> =
-        cat.items + cat.children.flatMap { allItems(it) }
-
-    private fun appendCategory(
-        cat: ShoppingCategory,
-        depth: Int,
-        out: MutableList<ChecklistRow>,
-        q: String,
-        cmp: Comparator<ShoppingItem>,
-        isLast: Boolean = false,
-    ) {
-        // In ricerca, salta le categorie che non contengono nulla di corrispondente.
-        if (q.isNotBlank() && !categoryHasMatch(cat, q)) return
-
-        val isCollapsed = cat.id in collapsed
-        val items = allItems(cat)
-        out += ChecklistRow.CategoryHeader(
-            cat, depth, collapsed = isCollapsed,
-            directCount = cat.items.size + cat.children.size,
-            checkedItems = items.count { it.checked },
-            totalItems = items.size,
-            completed = items.isNotEmpty() && items.all { it.checked },
-            isLastChild = isLast,
-        )
-        // In ricerca ignoriamo il collasso (si vogliono vedere i risultati).
-        if (isCollapsed && q.isBlank()) return
-        // Figli del gruppo: prima gli articoli, poi le sottocategorie (filtrati). L'ultimo in
-        // assoluto è "ultimo figlio" → connettore └─.
-        val childItems = cat.items.filter { matchesQuery(it, q) }.sortedWith(cmp)
-        val childCats = cat.children.sortedBy { it.sortOrder }.filter { q.isBlank() || categoryHasMatch(it, q) }
-        childItems.forEachIndexed { i, item ->
-            val last = childCats.isEmpty() && i == childItems.lastIndex
-            out += ChecklistRow.Item(item, depth + 1, isLastChild = last)
-        }
-        childCats.forEachIndexed { i, child ->
-            appendCategory(child, depth + 1, out, q, cmp, isLast = i == childCats.lastIndex)
-        }
-    }
+    private fun flatten(list: ShoppingList): List<ChecklistRow> =
+        checklistRows(list, _uiState.value.query, collapsed, itemComparator())
 
     fun onQueryChange(q: String) {
         _uiState.update { it.copy(query = q) }

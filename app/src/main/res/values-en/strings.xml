@@ -77,7 +77,7 @@
     <string name="lists_title">My lists</string>
     <string name="lists_new">New list</string>
     <string name="lists_search">Search list</string>
-    <string name="lists_empty">No lists. Create one with +.</string>
+    <string name="lists_empty">Create your first one to track expenses, alone or with others.</string>
     <string name="lists_section_active">Active</string>
     <string name="lists_section_paid">Settled</string>
     <string name="lists_hide">Hide</string>
@@ -110,7 +110,7 @@
     <string name="expenses_make_personal_message">The list will become personal: all expenses will be reassigned to you and participants removed. This cannot be undone. Continue?</string>
     <string name="detail_total">Total</string>
     <string name="detail_search_expense">Search expense</string>
-    <string name="detail_empty">No expenses. Add one with +.</string>
+    <string name="detail_empty">Add the first expense with the +.</string>
     <string name="detail_repeat_expense">Repeat expense</string>
     <string name="detail_delete_expense_title">Delete expense</string>
     <string name="detail_delete_expense_message">Delete \"%1$s\"?</string>
@@ -120,19 +120,40 @@
     <!-- Product detail -->
     <string name="product_detail_fallback">Product</string>
     <string name="product_delete_title">Delete product</string>
-    <string name="selection_count">%1$d selected</string>
+    <plurals name="selection_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
     <string name="products_delete_selected_title">Delete products</string>
-    <string name="products_delete_selected_message">Delete %1$d selected products?</string>
+    <plurals name="products_delete_selected_message">
+        <item quantity="one">Delete %1$d selected product?</item>
+        <item quantity="other">Delete %1$d selected products?</item>
+    </plurals>
     <string name="purchases_delete_selected_title">Delete purchases</string>
-    <string name="purchases_delete_selected_message">Delete %1$d selected purchases?</string>
+    <plurals name="purchases_delete_selected_message">
+        <item quantity="one">Delete %1$d selected purchase?</item>
+        <item quantity="other">Delete %1$d selected purchases?</item>
+    </plurals>
     <string name="expenses_delete_selected_title">Delete expenses</string>
-    <string name="expenses_delete_selected_message">Delete %1$d selected expenses?</string>
+    <plurals name="expenses_delete_selected_message">
+        <item quantity="one">Delete %1$d selected expense?</item>
+        <item quantity="other">Delete %1$d selected expenses?</item>
+    </plurals>
     <string name="lists_delete_selected_title">Delete lists</string>
-    <string name="lists_delete_selected_message">Delete %1$d selected lists?</string>
+    <plurals name="lists_delete_selected_message">
+        <item quantity="one">Delete %1$d selected list?</item>
+        <item quantity="other">Delete %1$d selected lists?</item>
+    </plurals>
     <string name="checklist_lists_delete_selected_title">Delete checklists</string>
-    <string name="checklist_lists_delete_selected_message">Delete %1$d selected checklists?</string>
+    <plurals name="checklist_lists_delete_selected_message">
+        <item quantity="one">Delete %1$d selected checklist?</item>
+        <item quantity="other">Delete %1$d selected checklists?</item>
+    </plurals>
     <string name="checklist_items_delete_selected_title">Delete items</string>
-    <string name="checklist_items_delete_selected_message">Delete %1$d selected items?</string>
+    <plurals name="checklist_items_delete_selected_message">
+        <item quantity="one">Delete %1$d selected item?</item>
+        <item quantity="other">Delete %1$d selected items?</item>
+    </plurals>
     <string name="product_delete_message">Delete \"%1$s\" and all its purchases?</string>
     <string name="product_price_trend">Price trend</string>
     <string name="chart_insufficient_data">Not enough data for the chart</string>
@@ -143,7 +164,10 @@
     <string name="stats_period_6months">6 months</string>
     <string name="stats_period_year">Year</string>
     <string name="stats_total">Total spent</string>
-    <string name="stats_count">%1$d expenses</string>
+    <plurals name="stats_count">
+        <item quantity="one">%1$d expense</item>
+        <item quantity="other">%1$d expenses</item>
+    </plurals>
     <string name="stats_change_vs_prev">%1$s vs previous period</string>
     <string name="stats_over_time">Trend over time</string>
     <string name="stats_by_type">By type</string>
@@ -153,7 +177,7 @@
     <string name="chart_unit_price">Unit price (€)</string>
     <string name="chart_point_tooltip">%1$s · %2$s €/%3$s</string>
     <string name="product_purchases">Purchases</string>
-    <string name="product_no_purchases">No purchases recorded.</string>
+    <string name="product_no_purchases">Record a purchase with the + to follow its price.</string>
     <string name="product_delete_purchase">Delete purchase</string>
     <string name="product_delete_purchase_message">Delete this purchase?</string>
     <string name="product_stats_min_price">Lowest price</string>
@@ -317,7 +341,7 @@
     <!-- Checklist detail -->
     <string name="cd_edit_list">Edit list</string>
     <string name="cd_saving">Saving…</string>
-    <string name="cd_empty">Empty list. Add an item below.</string>
+    <string name="cd_empty">Type the first item below.</string>
     <string name="cd_search_item">Search item</string>
     <string name="cd_sort_order">Order</string>
     <string name="cd_sort_checked">Checked</string>
@@ -372,9 +396,37 @@
     <string name="prices_search">Search product</string>
     <string name="prices_filter_brand">Filter by brand</string>
     <string name="filters_clear">Clear filters</string>
-    <string name="prices_empty">No products. Create one with +.</string>
+    <string name="prices_empty">Add a product to compare its price over time.</string>
     <string name="prices_unit">unit: %1$s</string>
     <string name="prices_min_label">min</string>
     <string name="prices_min_value">%1$.2f €/%2$s</string>
     <string name="prices_count_cd">Number of registered prices</string>
+    <string name="detail_tab_expenses">Expenses</string>
+    <string name="detail_tab_balance">Balances</string>
+    <string name="balance_you_are_owed">You are owed</string>
+    <string name="balance_you_owe">You owe</string>
+    <string name="balance_you_are_even">You\'re settled up</string>
+    <string name="balance_list_total">List total %1$s</string>
+    <string name="date_today">Today</string>
+    <string name="date_yesterday">Yesterday</string>
+    <string name="expense_paid_by">Paid by %1$s</string>
+    <string name="expense_paid_by_you">Paid by you</string>
+    <string name="action_sort">Sort by</string>
+    <string name="action_search">Search</string>
+    <string name="no_results">No results</string>
+    <string name="empty_lists_title">No lists</string>
+    <string name="empty_checklists_title">No checklists</string>
+    <string name="lists_empty_checklist">Create your first one for shopping or to-dos, alone or with others.</string>
+    <string name="empty_checklist_title">Empty list</string>
+    <string name="empty_prices_title">No products</string>
+    <string name="empty_expenses_title">No expenses</string>
+    <string name="empty_purchases_title">No purchases</string>
+    <string name="cd_cart_progress">%1$d of %2$d in the cart</string>
+    <string name="cd_cart_section">In the cart · %1$d</string>
+    <string name="purchase_store_unknown">Unknown store</string>
+    <string name="product_best_price">Best price</string>
+    <string name="product_last_vs_best">Latest: %1$s (%2$s)</string>
+    <string name="stats_week_prefix">W</string>
+    <string name="lists_type_personal_hint">Only for you</string>
+    <string name="lists_type_shared_hint">Together with others</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.dcapps.spese.ui.components
 
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -39,8 +40,10 @@ fun SelectableRow(
         modifier = modifier
             .fillMaxWidth()
             .background(
+                // Sempre opaco: sotto c'è lo sfondo rosso dello swipe.
                 if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                else MaterialTheme.colorScheme.background,
+                    .compositeOver(MaterialTheme.colorScheme.surface)
+                else MaterialTheme.colorScheme.surface,
             )
             .combinedClickable(
                 onClick = { if (selectionMode) onToggle() else onClick() },

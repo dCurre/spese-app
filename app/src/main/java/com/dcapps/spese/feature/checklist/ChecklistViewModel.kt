@@ -104,8 +104,8 @@ class ChecklistViewModel @Inject constructor(
     }
 
     fun create(name: String, shared: Boolean) {
-        val userId = session.currentUser.value?.id ?: return
         if (name.isBlank()) return
+        val userId = session.currentUser.value?.id ?: 0L
         // Difesa: offline la condivisione non è disponibile → forza personale (punto 4).
         val effectiveShared = shared && connectivity.isOnline.value
         // Local-first: la create scrive su Room; il Flow osservato aggiorna la UI da solo.

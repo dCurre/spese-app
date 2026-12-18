@@ -3,6 +3,16 @@
 Note di rilascio in linguaggio comprensibile, mostrate nella schermata di aggiornamento dell'app.
 Ogni versione ha una sezione `## X.Y.Z` con un elenco puntato delle novità per l'utente.
 
+## 0.2.24
+- **Nuova veste grafica** in tutta l'app: tema chiaro e scuro rivisti, elenchi con le iniziali colorate di liste e checklist, schermate vuote che spiegano cosa fare.
+- Nelle liste condivise **Spese** e **Saldi** sono due schede separate, con in alto quanto devi o ti devono.
+- **Tutti i moduli ridisegnati** (spesa, liste, checklist, prodotti, acquisti, partecipanti, esportazione): si aprono dal basso, con campi più leggibili.
+- Checklist: vedi quanti articoli hai nel carrello; tieni premuta una categoria per rinominarla o eliminarla.
+- Prezzi: nella scheda prodotto il **prezzo migliore** è in evidenza e il grafico è subito visibile.
+- Profilo più ordinato, anteprima dei temi nelle impostazioni, statistiche riunite in un'unica schermata e nuova schermata di accesso.
+- Risolto: da ospite ora puoi cambiare tema e lingua, e creare checklist correttamente.
+- Risolto: in una nuova spesa "Chi ha pagato" non resta più vuoto se i partecipanti arrivano in ritardo.
+
 ## 0.2.23
 - Quando esporti una checklist puoi scegliere cosa esportare: **tutto**, **solo da spuntare** o **solo spuntati**. Con "tutto", in ogni categoria vengono prima gli articoli da spuntare e poi quelli spuntati.
 - Nel testo esportato ogni articolo ha ○ (da spuntare) o ✓ (spuntato): se lo reimporti, le spunte restano.

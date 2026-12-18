@@ -1,5 +1,15 @@
 package com.dcapps.spese.feature.prices
 
+import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import java.text.DecimalFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import com.dcapps.spese.ui.components.EmptyState
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.ui.res.pluralStringResource
+import com.dcapps.spese.ui.components.RowCard
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -20,7 +30,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,11 +38,8 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.rememberBottomSheetScaffoldState
-import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,7 +51,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,7 +59,6 @@ import com.dcapps.spese.core.model.Purchase
 import com.dcapps.spese.ui.components.ConfirmDialog
 import com.dcapps.spese.ui.components.ErrorSnackbarEffect
 import com.dcapps.spese.ui.components.OverflowMenu
-import com.dcapps.spese.ui.components.RowDivider
 import com.dcapps.spese.ui.components.SelectableRow
 import com.dcapps.spese.ui.components.SelectionTopBar
 import com.dcapps.spese.ui.components.SpeseFilterChip
@@ -95,25 +99,16 @@ fun PriceDetailScreen(
     // In modalità selezione, il tasto Indietro annulla la selezione invece di uscire.
     BackHandler(enabled = sel.selectionMode) { viewModel.selection.clear() }
 
-    // Pannello grafico persistente (P11): parte collassato mostrando solo intestazione + chip
-    // periodo; trascinandolo verso l'alto appare il grafico. Lo sfondo (statistiche + acquisti)
-    // resta visibile e usabile.
-    val scaffoldState = rememberBottomSheetScaffoldState(
-        bottomSheetState = rememberStandardBottomSheetState(
-            initialValue = SheetValue.PartiallyExpanded,
-        ),
-    )
-
-    BottomSheetScaffold(
-        scaffoldState = scaffoldState,
+    Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        // Colori del tema app: senza, il BottomSheetScaffold usa un containerColor Material diverso
-        // (lo sfondo dello schermo "cambiava colore"). Lo sheet usa surface, il resto background.
         containerColor = MaterialTheme.colorScheme.background,
-        sheetContainerColor = MaterialTheme.colorScheme.surface,
-        // Altezza da collassato: giusto intestazione + chip periodo (il grafico resta nascosto).
-        // Se nessuna granularità ha dati sufficienti per un andamento, il pannello sparisce del tutto.
-        sheetPeekHeight = if (state.availableGranularities.isEmpty()) 0.dp else 120.dp,
+        floatingActionButton = {
+            if (!state.isLoading && state.error == null && !sel.selectionMode) {
+                FloatingActionButton(onClick = { showAddPurchase = true }) {
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.purchase_new_title))
+                }
+            }
+        },
         topBar = {
             if (sel.selectionMode) {
                 SelectionTopBar(
@@ -143,43 +138,6 @@ fun PriceDetailScreen(
                 )
             }
         },
-        sheetContent = {
-            // Pannello andamento mostrato solo se almeno una granularità ha dati sufficienti.
-            // Quando non ce ne sono il contenuto è vuoto e, con sheetPeekHeight=0, il pannello sparisce.
-            if (state.availableGranularities.isNotEmpty()) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 24.dp),
-            ) {
-                // Intestazione + chip periodo: sempre visibili (anche da collassato).
-                Text(stringResource(R.string.product_price_trend), style = MaterialTheme.typography.titleMedium)
-                Row(
-                    Modifier.padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // Solo le granularità con dati sufficienti mostrano il chip.
-                    Granularity.entries.filter { it in state.availableGranularities }.forEach { g ->
-                        SpeseFilterChip(
-                            selected = state.granularity == g,
-                            onClick = { viewModel.setGranularity(g) },
-                            label = stringResource(granularityLabelRes(g)),
-                        )
-                    }
-                    if (state.historyLoading) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                    }
-                }
-                LineChart(
-                    points = state.history,
-                    unitSymbol = productUnit,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            }
-            }
-        },
     ) { innerPadding ->
         Box(Modifier.fillMaxSize().padding(innerPadding)) {
             when {
@@ -187,8 +145,7 @@ fun PriceDetailScreen(
                 state.error != null -> Text(state.error!!, Modifier.align(Alignment.Center).padding(32.dp))
                 else -> LazyColumn(
                     Modifier.fillMaxSize(),
-                    // innerPadding del BottomSheetScaffold copre già il peek del pannello grafico;
-                    // il bottom extra serve a non far coprire l'ultima riga dal FAB in overlay.
+                    // Il bottom extra serve a non far coprire l'ultima riga dal FAB.
                     contentPadding = PaddingValues(
                         start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp,
                     ),
@@ -196,7 +153,43 @@ fun PriceDetailScreen(
                 ) {
                     // Statistiche prodotto (calcolate dagli acquisti: prezzo unitario).
                     item {
-                        ProductStatsCard(state.purchases, productUnit)
+                        BestPriceCard(state.purchases, productUnit)
+                    }
+
+                    // Andamento: solo da 3 acquisti e con almeno due periodi da confrontare.
+                    if (state.purchases.size >= 3 && state.availableGranularities.isNotEmpty()) {
+                        item {
+                            Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(MaterialTheme.colorScheme.surface)
+                                    .padding(16.dp),
+                            ) {
+                                Text(stringResource(R.string.product_price_trend), style = MaterialTheme.typography.titleMedium)
+                                Row(
+                                    Modifier.padding(top = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Granularity.entries.filter { it in state.availableGranularities }.forEach { g ->
+                                        SpeseFilterChip(
+                                            selected = state.granularity == g,
+                                            onClick = { viewModel.setGranularity(g) },
+                                            label = stringResource(granularityLabelRes(g)),
+                                        )
+                                    }
+                                    if (state.historyLoading) {
+                                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                                    }
+                                }
+                                LineChart(
+                                    points = state.history,
+                                    unitSymbol = productUnit,
+                                    modifier = Modifier.padding(top = 12.dp),
+                                )
+                            }
+                        }
                     }
 
                     item {
@@ -210,9 +203,10 @@ fun PriceDetailScreen(
 
                     if (state.purchases.isEmpty()) {
                         item {
-                            Text(
-                                stringResource(R.string.product_no_purchases),
-                                style = MaterialTheme.typography.bodyMedium,
+                            EmptyState(
+                                icon = Icons.Default.ShoppingCart,
+                                title = stringResource(R.string.empty_purchases_title),
+                                message = stringResource(R.string.product_no_purchases),
                             )
                         }
                     }
@@ -229,12 +223,21 @@ fun PriceDetailScreen(
                             ) {
                                 Column(Modifier.weight(1f)) {
                                     Text(
-                                        "%.2f € · %.3g %s".format(p.price, p.quantity, productUnit),
+                                        p.store?.takeIf { it.isNotBlank() }
+                                            ?: stringResource(R.string.purchase_store_unknown),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.SemiBold,
                                     )
-                                    val sub = listOfNotNull(p.purchasedAt, p.store).joinToString(" · ")
-                                    Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        listOfNotNull(
+                                            purchaseDate(p.purchasedAt),
+                                            "${quantityFormat.format(p.quantity)} $productUnit",
+                                            // Il totale si scrive solo se diverso dal prezzo unitario.
+                                            "%.2f €".format(p.price).takeIf { p.quantity.toDouble() != 1.0 },
+                                        ).joinToString(" · "),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
                                 // Badge "in attesa di sync" se l'acquisto ha modifiche locali non inviate (punto 2).
                                 PendingSyncBadge(
@@ -249,27 +252,17 @@ fun PriceDetailScreen(
                                 )
                             }
                         }
-                        if (sel.selectionMode) {
-                            rowContent()
-                        } else {
-                            SwipeToDeleteRow(onRequestDelete = { purchaseToDelete = p }) { rowContent() }
+                        RowCard(horizontal = 0.dp) {
+                            if (sel.selectionMode) {
+                                rowContent()
+                            } else {
+                                SwipeToDeleteRow(onRequestDelete = { purchaseToDelete = p }) { rowContent() }
+                            }
                         }
-                        RowDivider()
                     }
                 }
             }
 
-            // FAB "aggiungi acquisto": overlay in basso a destra (BottomSheetScaffold non ha
-            // uno slot FAB dedicato). Sta sopra lo sfondo, il pannello grafico gli passa davanti.
-            // Nascosto durante caricamento/errore e in modalità selezione.
-            if (!state.isLoading && state.error == null && !sel.selectionMode) {
-                FloatingActionButton(
-                    onClick = { showAddPurchase = true },
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.purchase_new_title))
-                }
-            }
         }
     }
 
@@ -339,34 +332,59 @@ fun PriceDetailScreen(
     if (showDeleteSelected) {
         ConfirmDialog(
             title = stringResource(R.string.purchases_delete_selected_title),
-            message = stringResource(R.string.purchases_delete_selected_message, sel.selectedIds.size),
+            message = pluralStringResource(R.plurals.purchases_delete_selected_message, sel.selectedIds.size, sel.selectedIds.size),
             onConfirm = { viewModel.deleteSelected() },
             onDismiss = { showDeleteSelected = false },
         )
     }
 }
 
+private val quantityFormat get() = DecimalFormat("#.###")
+
+/** "yyyy-MM-dd" -> "gg/mm/aaaa"; se non è una data, resta com'è. */
+private fun purchaseDate(value: String): String =
+    runCatching { LocalDate.parse(value.take(10)).format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) }
+        .getOrDefault(value)
+
+/** Il miglior prezzo in evidenza, con dove e quando; sotto, come sta l'ultimo rispetto a quello. */
 @Composable
-private fun ProductStatsCard(
+private fun BestPriceCard(
     purchases: List<Purchase>,
     unitSymbol: String,
 ) {
     // Logica pura estratta in productStats() per essere testabile a unità.
     val stats = productStats(purchases) ?: return
 
-    // Niente card: titolo "Statistiche" evidente + righe su sfondo, coerente con la sezione acquisti.
-    Column(Modifier.fillMaxWidth()) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .padding(16.dp),
+    ) {
         Text(
-            stringResource(R.string.profile_stats),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 4.dp),
+            stringResource(R.string.product_best_price),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        StatLine(stringResource(R.string.product_stats_min_price), "%.2f €/%s".format(stats.minUnitPrice, unitSymbol) + (stats.minStore?.let { " · $it" } ?: ""))
-        StatLine(stringResource(R.string.product_stats_last_price), "%.2f €/%s".format(stats.lastUnitPrice, unitSymbol))
-        StatLine(
-            stringResource(R.string.product_stats_variation),
-            if (stats.isAtMinimum) stringResource(R.string.product_stats_at_minimum) else "+%.0f%%".format(stats.variationPct),
+        Text(
+            "%.2f €/%s".format(stats.minUnitPrice, unitSymbol),
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            listOfNotNull(stats.minStore, purchaseDate(stats.minDate)).joinToString(" · "),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            if (stats.isAtMinimum) {
+                stringResource(R.string.product_stats_at_minimum)
+            } else {
+                stringResource(R.string.product_last_vs_best, "%.2f €".format(stats.lastUnitPrice), "+%.0f%%".format(stats.variationPct))
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
         )
     }
 }
@@ -376,27 +394,4 @@ private fun granularityLabelRes(g: Granularity): Int = when (g) {
     Granularity.DAY -> R.string.granularity_day
     Granularity.MONTH -> R.string.granularity_month
     Granularity.YEAR -> R.string.granularity_year
-}
-
-@Composable
-private fun StatLine(label: String, value: String) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 6.dp),
-        // Spazio minimo garantito tra etichetta e valore (evita che si tocchino quando il valore
-        // è lungo, es. "Prezzo minimo" + prezzo + negozio).
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f),
-        )
-    }
 }

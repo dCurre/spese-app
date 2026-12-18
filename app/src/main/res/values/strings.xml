@@ -77,7 +77,7 @@
     <string name="lists_title">Le mie liste</string>
     <string name="lists_new">Nuova lista</string>
     <string name="lists_search">Cerca lista</string>
-    <string name="lists_empty">Nessuna lista. Creane una con il +.</string>
+    <string name="lists_empty">Crea la prima per tenere traccia delle spese, da solo o con altri.</string>
     <string name="lists_section_active">Attive</string>
     <string name="lists_section_paid">Saldate</string>
     <string name="lists_hide">Nascondi</string>
@@ -110,7 +110,7 @@
     <string name="expenses_make_personal_message">La lista diventerà personale: tutte le spese passeranno a te e i partecipanti verranno rimossi. L\'operazione non è reversibile. Continuare?</string>
     <string name="detail_total">Totale</string>
     <string name="detail_search_expense">Cerca spesa</string>
-    <string name="detail_empty">Nessuna spesa. Aggiungine una con il +.</string>
+    <string name="detail_empty">Aggiungi la prima spesa con il +.</string>
     <string name="detail_repeat_expense">Ripeti spesa</string>
     <string name="detail_delete_expense_title">Elimina spesa</string>
     <string name="detail_delete_expense_message">Vuoi eliminare \"%1$s\"?</string>
@@ -120,19 +120,40 @@
     <!-- Dettaglio prodotto -->
     <string name="product_detail_fallback">Prodotto</string>
     <string name="product_delete_title">Elimina prodotto</string>
-    <string name="selection_count">%1$d selezionati</string>
+    <plurals name="selection_count">
+        <item quantity="one">%1$d selezionato</item>
+        <item quantity="other">%1$d selezionati</item>
+    </plurals>
     <string name="products_delete_selected_title">Elimina prodotti</string>
-    <string name="products_delete_selected_message">Vuoi eliminare %1$d prodotti selezionati?</string>
+    <plurals name="products_delete_selected_message">
+        <item quantity="one">Vuoi eliminare %1$d prodotto selezionato?</item>
+        <item quantity="other">Vuoi eliminare %1$d prodotti selezionati?</item>
+    </plurals>
     <string name="purchases_delete_selected_title">Elimina acquisti</string>
-    <string name="purchases_delete_selected_message">Vuoi eliminare %1$d acquisti selezionati?</string>
+    <plurals name="purchases_delete_selected_message">
+        <item quantity="one">Vuoi eliminare %1$d acquisto selezionato?</item>
+        <item quantity="other">Vuoi eliminare %1$d acquisti selezionati?</item>
+    </plurals>
     <string name="expenses_delete_selected_title">Elimina spese</string>
-    <string name="expenses_delete_selected_message">Vuoi eliminare %1$d spese selezionate?</string>
+    <plurals name="expenses_delete_selected_message">
+        <item quantity="one">Vuoi eliminare %1$d spesa selezionata?</item>
+        <item quantity="other">Vuoi eliminare %1$d spese selezionate?</item>
+    </plurals>
     <string name="lists_delete_selected_title">Elimina liste</string>
-    <string name="lists_delete_selected_message">Vuoi eliminare %1$d liste selezionate?</string>
+    <plurals name="lists_delete_selected_message">
+        <item quantity="one">Vuoi eliminare %1$d lista selezionata?</item>
+        <item quantity="other">Vuoi eliminare %1$d liste selezionate?</item>
+    </plurals>
     <string name="checklist_lists_delete_selected_title">Elimina checklist</string>
-    <string name="checklist_lists_delete_selected_message">Vuoi eliminare %1$d checklist selezionate?</string>
+    <plurals name="checklist_lists_delete_selected_message">
+        <item quantity="one">Vuoi eliminare %1$d checklist selezionata?</item>
+        <item quantity="other">Vuoi eliminare %1$d checklist selezionate?</item>
+    </plurals>
     <string name="checklist_items_delete_selected_title">Elimina articoli</string>
-    <string name="checklist_items_delete_selected_message">Vuoi eliminare %1$d articoli selezionati?</string>
+    <plurals name="checklist_items_delete_selected_message">
+        <item quantity="one">Vuoi eliminare %1$d articolo selezionato?</item>
+        <item quantity="other">Vuoi eliminare %1$d articoli selezionati?</item>
+    </plurals>
     <string name="product_delete_message">Vuoi eliminare \"%1$s\" e tutti i suoi acquisti?</string>
     <string name="product_price_trend">Andamento prezzo</string>
     <string name="chart_insufficient_data">Dati insufficienti per il grafico</string>
@@ -143,7 +164,10 @@
     <string name="stats_period_6months">6 mesi</string>
     <string name="stats_period_year">Anno</string>
     <string name="stats_total">Totale speso</string>
-    <string name="stats_count">%1$d spese</string>
+    <plurals name="stats_count">
+        <item quantity="one">%1$d spesa</item>
+        <item quantity="other">%1$d spese</item>
+    </plurals>
     <string name="stats_change_vs_prev">%1$s rispetto al periodo precedente</string>
     <string name="stats_over_time">Andamento nel tempo</string>
     <string name="stats_by_type">Per tipologia</string>
@@ -153,7 +177,7 @@
     <string name="chart_unit_price">Prezzo unitario (€)</string>
     <string name="chart_point_tooltip">%1$s · %2$s €/%3$s</string>
     <string name="product_purchases">Acquisti</string>
-    <string name="product_no_purchases">Nessun acquisto registrato.</string>
+    <string name="product_no_purchases">Registra un acquisto con il + per seguirne il prezzo.</string>
     <string name="product_delete_purchase">Elimina acquisto</string>
     <string name="product_delete_purchase_message">Vuoi eliminare questo acquisto?</string>
     <string name="product_stats_min_price">Prezzo minimo</string>
@@ -317,7 +341,7 @@
     <!-- Dettaglio checklist -->
     <string name="cd_edit_list">Modifica lista</string>
     <string name="cd_saving">Salvataggio…</string>
-    <string name="cd_empty">Lista vuota. Aggiungi un articolo qui sotto.</string>
+    <string name="cd_empty">Scrivi qui sotto il primo articolo.</string>
     <string name="cd_search_item">Cerca articolo</string>
     <string name="cd_sort_order">Ordine</string>
     <string name="cd_sort_checked">Spuntati</string>
@@ -372,9 +396,37 @@
     <string name="prices_search">Cerca prodotto</string>
     <string name="prices_filter_brand">Filtra per marca</string>
     <string name="filters_clear">Pulisci filtri</string>
-    <string name="prices_empty">Nessun prodotto. Creane uno con il +.</string>
+    <string name="prices_empty">Aggiungi un prodotto per confrontarne il prezzo nel tempo.</string>
     <string name="prices_unit">unità: %1$s</string>
     <string name="prices_min_label">min</string>
     <string name="prices_min_value">%1$.2f €/%2$s</string>
     <string name="prices_count_cd">Numero di prezzi registrati</string>
+    <string name="detail_tab_expenses">Spese</string>
+    <string name="detail_tab_balance">Saldi</string>
+    <string name="balance_you_are_owed">Ti devono</string>
+    <string name="balance_you_owe">Devi</string>
+    <string name="balance_you_are_even">Sei in pari</string>
+    <string name="balance_list_total">Totale lista %1$s</string>
+    <string name="date_today">Oggi</string>
+    <string name="date_yesterday">Ieri</string>
+    <string name="expense_paid_by">Ha pagato %1$s</string>
+    <string name="expense_paid_by_you">Hai pagato tu</string>
+    <string name="action_sort">Ordina per</string>
+    <string name="action_search">Cerca</string>
+    <string name="no_results">Nessun risultato</string>
+    <string name="empty_lists_title">Nessuna lista</string>
+    <string name="empty_checklists_title">Nessuna checklist</string>
+    <string name="lists_empty_checklist">Crea la prima per la spesa o le cose da fare, anche insieme ad altri.</string>
+    <string name="empty_checklist_title">Lista vuota</string>
+    <string name="empty_prices_title">Nessun prodotto</string>
+    <string name="empty_expenses_title">Nessuna spesa</string>
+    <string name="empty_purchases_title">Nessun acquisto</string>
+    <string name="cd_cart_progress">%1$d di %2$d nel carrello</string>
+    <string name="cd_cart_section">Nel carrello · %1$d</string>
+    <string name="purchase_store_unknown">Negozio non indicato</string>
+    <string name="product_best_price">Miglior prezzo</string>
+    <string name="product_last_vs_best">Ultimo: %1$s (%2$s)</string>
+    <string name="stats_week_prefix">S</string>
+    <string name="lists_type_personal_hint">Solo per te</string>
+    <string name="lists_type_shared_hint">Insieme ad altre persone</string>
 </resources>

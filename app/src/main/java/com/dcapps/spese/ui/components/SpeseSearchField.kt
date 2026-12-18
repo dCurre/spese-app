@@ -1,5 +1,10 @@
 package com.dcapps.spese.ui.components
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -81,5 +86,37 @@ fun SpeseSearchField(
                 },
             )
         },
+    )
+}
+
+/** Lente nella barra in alto: apre il campo di ricerca, oppure lo chiude azzerando il testo. */
+@Composable
+fun SearchAction(shown: Boolean, onOpen: () -> Unit, onClose: () -> Unit) {
+    IconButton(onClick = if (shown) onClose else onOpen) {
+        Icon(
+            if (shown) Icons.Default.Close else Icons.Default.Search,
+            contentDescription = stringResource(if (shown) R.string.action_close else R.string.action_search),
+        )
+    }
+}
+
+/** Campo di ricerca che compare sotto la barra in alto; Indietro lo chiude. */
+@Composable
+fun SearchBarSlot(
+    shown: Boolean,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String,
+    onClose: () -> Unit,
+) {
+    if (!shown) return
+    BackHandler(onBack = onClose)
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
+    SpeseSearchField(
+        query = query,
+        onQueryChange = onQueryChange,
+        placeholder = placeholder,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).focusRequester(focus),
     )
 }

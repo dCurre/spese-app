@@ -1,5 +1,14 @@
 package com.dcapps.spese.feature.stats
 
+import com.dcapps.spese.feature.profile.ProfileViewModel
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,8 +68,10 @@ import java.math.RoundingMode
 fun StatsDashboardScreen(
     onBack: () -> Unit,
     viewModel: StatsDashboardViewModel = hiltViewModel(),
+    profileViewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val profile by profileViewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -107,6 +118,21 @@ fun StatsDashboardScreen(
                 state.error != null -> ErrorBox(message = state.error!!, onRetry = viewModel::retry)
 
                 state.stats != null -> StatsContent(state.stats!!)
+            }
+
+            // Contatori dell'account (indipendenti dal periodo).
+            if (profile.statsLoaded) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    CountRow(stringResource(R.string.profile_stats_owned), profile.stats.listsOwned)
+                    CountRow(stringResource(R.string.profile_stats_participating), profile.stats.listsParticipating)
+                    CountRow(stringResource(R.string.profile_stats_expenses), profile.stats.expenses)
+                }
             }
         }
     }
@@ -181,7 +207,7 @@ private fun TotalCard(stats: ExpenseStats) {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                stringResource(R.string.stats_count, stats.count),
+                pluralStringResource(R.plurals.stats_count, stats.count, stats.count),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -236,37 +262,47 @@ private fun BarChart(buckets: List<PeriodBucket>) {
     val max = values.maxOrNull()?.takeIf { it > 0.0 } ?: 1.0
     val barColor = categoricalColor(0)
     val axisColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val weekPrefix = stringResource(R.string.stats_week_prefix)
+    val locale = LocalConfiguration.current.locales[0]
+    // Con molti periodi si etichettano solo primo, centrale e ultimo, per non sovrapporli.
+    val labelled = if (buckets.size <= 8) buckets.indices.toSet()
+        else setOf(0, buckets.size / 2, buckets.lastIndex)
 
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(160.dp),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            buckets.forEachIndexed { i, _ ->
-                val frac = (values[i] / max).toFloat().coerceIn(0f, 1f)
-                // Barra: contenitore alto quanto la riga, la barra riempie la frazione dal basso.
-                Box(
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    contentAlignment = Alignment.BottomCenter,
-                ) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+    ) {
+        buckets.forEachIndexed { i, bucket ->
+            val frac = (values[i] / max).toFloat().coerceIn(0f, 1f)
+            Column(
+                // Larghezza massima: con un solo periodo la barra non riempie la card.
+                Modifier.weight(1f, fill = false).widthIn(max = 48.dp).fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.BottomCenter) {
                     Canvas(Modifier.fillMaxWidth().fillMaxHeight(frac.coerceAtLeast(0.01f))) {
-                        drawRect(color = barColor, size = size)
+                        drawRoundRect(color = barColor, size = size, cornerRadius = CornerRadius(6.dp.toPx()))
                     }
                 }
+                Text(
+                    if (i in labelled) periodLabel(bucket.period, weekPrefix, locale) else "",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = axisColor,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Visible,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
             }
         }
-        Spacer(Modifier.height(4.dp))
-        // Etichette X: primo, centrale, ultimo periodo (evita sovrapposizioni con molti bucket).
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(buckets.first().period, style = MaterialTheme.typography.labelSmall, color = axisColor)
-            if (buckets.size >= 3) {
-                Text(buckets[buckets.size / 2].period, style = MaterialTheme.typography.labelSmall, color = axisColor)
-            }
-            Text(buckets.last().period, style = MaterialTheme.typography.labelSmall, color = axisColor)
-        }
+    }
+}
+
+/** Un contatore dell'account: etichetta a sinistra, numero a destra. */
+@Composable
+private fun CountRow(label: String, value: Int) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Text("$value", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     }
 }

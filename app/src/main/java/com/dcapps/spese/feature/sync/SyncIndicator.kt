@@ -1,5 +1,9 @@
 package com.dcapps.spese.feature.sync
 
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.outlined.CloudQueue
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -51,15 +54,13 @@ fun SyncIndicator(
         exit = fadeOut(),
         modifier = modifier,
     ) {
-        when (state) {
-            SyncIndicatorState.SYNCING -> Pill(container = MaterialTheme.colorScheme.secondaryContainer) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(14.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-            }
-
+        // In sincronizzazione solo una linea, per non coprire le azioni della barra in alto.
+        if (state == SyncIndicatorState.SYNCING) {
+            LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
+        } else Box( // le pillole stanno sotto la barra, per non coprirne le icone
+            Modifier.fillMaxWidth().padding(top = 64.dp, end = 10.dp),
+            contentAlignment = Alignment.TopEnd,
+        ) { when (state) {
             SyncIndicatorState.OFFLINE -> LabeledPill(
                 icon = Icons.Outlined.CloudQueue,
                 label = stringResource(R.string.sync_status_offline),
@@ -75,8 +76,8 @@ fun SyncIndicator(
                 onClick = { viewModel.acknowledgeError() },
             )
 
-            SyncIndicatorState.HIDDEN -> Unit
-        }
+            SyncIndicatorState.SYNCING, SyncIndicatorState.HIDDEN -> Unit
+        } }
     }
 }
 

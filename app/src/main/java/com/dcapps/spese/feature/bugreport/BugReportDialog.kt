@@ -1,5 +1,6 @@
 package com.dcapps.spese.feature.bugreport
 
+import com.dcapps.spese.ui.components.SpeseTextField
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -10,7 +11,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -58,7 +58,7 @@ fun BugReportDialog(
                     stringResource(R.string.bug_intro),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                OutlinedTextField(
+                SpeseTextField(
                     value = state.description,
                     onValueChange = viewModel::onDescriptionChange,
                     label = { Text(stringResource(R.string.bug_description_label)) },

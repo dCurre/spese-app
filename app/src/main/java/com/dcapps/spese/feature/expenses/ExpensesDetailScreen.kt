@@ -1,39 +1,49 @@
 package com.dcapps.spese.feature.expenses
 
+import com.dcapps.spese.ui.components.SpeseTextField
+import androidx.compose.material.icons.filled.DriveFileRenameOutline
+import com.dcapps.spese.ui.components.EmptyState
+import com.dcapps.spese.ui.components.SearchAction
+import com.dcapps.spese.ui.components.SearchBarSlot
+import com.dcapps.spese.ui.components.SortAction
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import com.dcapps.spese.ui.components.SpeseFormBottomSheet
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.outlined.DriveFileRenameOutline
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -43,14 +53,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -59,22 +70,22 @@ import com.dcapps.spese.R
 import com.dcapps.spese.core.model.Expense
 import com.dcapps.spese.core.model.ExpensesListParticipant
 import com.dcapps.spese.core.model.ListType
+import com.dcapps.spese.core.ui.SelectionUiState
 import com.dcapps.spese.core.util.toEuro
 import com.dcapps.spese.core.util.toShortDate
 import com.dcapps.spese.ui.components.ConfirmDialog
 import com.dcapps.spese.ui.components.ErrorSnackbarEffect
 import com.dcapps.spese.ui.components.OverflowMenu
 import com.dcapps.spese.ui.components.PendingSyncBadge
-import com.dcapps.spese.ui.components.RowDivider
-import com.dcapps.spese.ui.components.SortBar
-import com.dcapps.spese.ui.components.SortOption
+import com.dcapps.spese.ui.components.RowCard
 import com.dcapps.spese.ui.components.SelectableRow
 import com.dcapps.spese.ui.components.SelectionTopBar
-import com.dcapps.spese.ui.components.SpeseDialog
-import com.dcapps.spese.ui.components.SpeseSearchField
+import com.dcapps.spese.ui.components.SortOption
 import com.dcapps.spese.ui.components.SpeseTopAppBar
-import com.dcapps.spese.core.ui.SelectionUiState
 import com.dcapps.spese.ui.theme.SpeseTheme
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -115,6 +126,13 @@ fun ExpensesDetailScreen(
         ShareLinkEffect(link = link, onShared = viewModel::clearShareLink)
     }
 
+    var searching by rememberSaveable { mutableStateOf(false) }
+    val searchShown = searching || state.query.isNotEmpty()
+    val closeSearch = { searching = false; viewModel.onQueryChange("") }
+    var balanceTab by rememberSaveable { mutableStateOf(false) }
+    // La selezione multipla vive solo nella scheda Spese, come ricerca e ordinamento.
+    val showBalance = isShared && balanceTab && !sel.selectionMode
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
@@ -125,28 +143,46 @@ fun ExpensesDetailScreen(
                     onDelete = { showDeleteSelected = true },
                 )
             } else {
-                SpeseTopAppBar(
-                    title = state.displayName ?: stringResource(R.string.detail_list_fallback),
-                    onTitleEdit = { showRename = true },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                        }
-                    },
-                    actions = {
-                        ExpensesListMenu(
-                            isShared = isShared,
-                            canChangeType = viewModel.isOwner,
-                            isGuest = viewModel.isGuest,
-                            onGuestLocked = onGuestLocked,
-                            onShare = viewModel::share,
-                            onParticipants = { showParticipants = true },
-                            onTransfer = { showTransfer = true },
-                            onMakeShared = { viewModel.setListType(true) },
-                            onMakePersonal = { showMakePersonal = true },
-                        )
-                    },
-                )
+                Column {
+                    SpeseTopAppBar(
+                        title = state.displayName ?: stringResource(R.string.detail_list_fallback),
+                        navigationIcon = {
+                            IconButton(onClick = onBack) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                            }
+                        },
+                        actions = {
+                            if (!showBalance) {
+                                SearchAction(searchShown, onOpen = { searching = true }, onClose = closeSearch)
+                                SortAction(
+                                    options = listOf(
+                                        SortOption(ExpenseSort.DATE, stringResource(R.string.sort_date)),
+                                        SortOption(ExpenseSort.NAME, stringResource(R.string.sort_name)),
+                                        SortOption(ExpenseSort.AMOUNT, stringResource(R.string.sort_amount)),
+                                    ),
+                                    criteria = state.sortCriteria,
+                                    onToggle = viewModel::onSortToggle,
+                                )
+                            }
+                            ExpensesListMenu(
+                                onRename = { showRename = true },
+                                isShared = isShared,
+                                canChangeType = viewModel.isOwner,
+                                isGuest = viewModel.isGuest,
+                                onGuestLocked = onGuestLocked,
+                                onShare = viewModel::share,
+                                onParticipants = { showParticipants = true },
+                                onTransfer = { showTransfer = true },
+                                onMakeShared = { viewModel.setListType(true) },
+                                onMakePersonal = { showMakePersonal = true },
+                            )
+                        },
+                    )
+                    SearchBarSlot(
+                        searchShown && !showBalance, state.query, viewModel::onQueryChange,
+                        stringResource(R.string.detail_search_expense), onClose = closeSearch,
+                    )
+                }
             }
         },
         floatingActionButton = {
@@ -167,10 +203,10 @@ fun ExpensesDetailScreen(
                 else -> DetailContent(
                     state = state,
                     sel = sel,
-                    onQueryChange = viewModel::onQueryChange,
-                    onSortToggle = viewModel::onSortToggle,
+                    balanceTab = balanceTab,
+                    onBalanceTab = { balanceTab = it },
                     onEdit = { editing = it; repeating = false; showDialog = true },
-                    onRepeat = { editing = it; repeating = true; showDialog = true },
+                    currentUserId = viewModel.currentUserId,
                     onLongPress = { viewModel.selection.start(it.id) },
                     onToggleSelect = { viewModel.selection.toggle(it.id) },
                 )
@@ -193,6 +229,7 @@ fun ExpensesDetailScreen(
             onDelete = if (!repeating) {
                 editing?.let { current -> { showDialog = false; expenseToDelete = current } }
             } else null,
+            onRepeat = { repeating = true },
             onConfirm = { name, amount, ownerId, date, typeId, shares ->
                 val current = editing
                 if (current == null || repeating) {
@@ -218,7 +255,7 @@ fun ExpensesDetailScreen(
     if (showDeleteSelected) {
         ConfirmDialog(
             title = stringResource(R.string.expenses_delete_selected_title),
-            message = stringResource(R.string.expenses_delete_selected_message, sel.selectedIds.size),
+            message = pluralStringResource(R.plurals.expenses_delete_selected_message, sel.selectedIds.size, sel.selectedIds.size),
             onConfirm = { viewModel.deleteSelected() },
             onDismiss = { showDeleteSelected = false },
         )
@@ -272,12 +309,12 @@ private fun RenameListDialog(
     onConfirm: (String) -> Unit,
 ) {
     var name by remember { mutableStateOf(currentName) }
-    SpeseDialog(
+    SpeseFormBottomSheet(
+        icon = Icons.Default.DriveFileRenameOutline,
         title = stringResource(R.string.detail_rename_list),
         onDismiss = onDismiss,
-        icon = Icons.Outlined.DriveFileRenameOutline,
         content = {
-            OutlinedTextField(
+            SpeseTextField(autoFocus = true, 
                 value = name,
                 onValueChange = { name = it },
                 label = { Text(stringResource(R.string.name)) },
@@ -308,6 +345,7 @@ private fun ShareLinkEffect(link: String, onShared: () -> Unit) {
 
 @Composable
 private fun ExpensesListMenu(
+    onRename: () -> Unit,
     isShared: Boolean,
     canChangeType: Boolean,
     isGuest: Boolean,
@@ -318,11 +356,11 @@ private fun ExpensesListMenu(
     onMakeShared: () -> Unit,
     onMakePersonal: () -> Unit,
 ) {
-    // Mostra il menu se c'è almeno un'azione: condivisione (solo se condivisa) o cambio tipo (owner).
-    // In guest mostriamo comunque le voci di condivisione (lucchettate) quando la lista è condivisa.
-    if (!isShared && !canChangeType) return
-
     OverflowMenu { dismiss ->
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.detail_rename_list)) },
+            onClick = { dismiss(); onRename() },
+        )
         if (isShared) {
             LockableMenuItem(
                 label = stringResource(R.string.detail_share),
@@ -398,47 +436,43 @@ private fun LockableMenuItem(
 private fun DetailContent(
     state: ExpensesDetailUiState,
     sel: SelectionUiState,
-    onQueryChange: (String) -> Unit,
-    onSortToggle: (ExpenseSort) -> Unit,
+    currentUserId: Long?,
+    balanceTab: Boolean,
+    onBalanceTab: (Boolean) -> Unit,
     onEdit: (Expense) -> Unit,
-    onRepeat: (Expense) -> Unit,
     onLongPress: (Expense) -> Unit,
     onToggleSelect: (Expense) -> Unit,
 ) {
+    val isShared = state.list?.type == ListType.SHARED
+    val showBalance = isShared && balanceTab && !sel.selectionMode
+    // Le intestazioni per giorno hanno senso solo se l'ordine principale è la data.
+    val byDay = state.sortCriteria.firstOrNull()?.key.let { it == null || it == ExpenseSort.DATE }
+    val today = LocalDate.now()
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 88.dp),
     ) {
-        // Totale: numero grande con i centesimi più piccoli/attenuati (come nel mock).
-        item {
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
-                Text(
-                    stringResource(R.string.detail_total).uppercase(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                val euro = state.total.toEuro()
-                // Separa i centesimi (dopo la virgola) per mostrarli più piccoli.
-                val commaIdx = euro.lastIndexOf(',')
-                val centsSize = MaterialTheme.typography.headlineSmall.fontSize
-                val centsColor = MaterialTheme.colorScheme.onSurfaceVariant
-                Text(
-                    text = buildAnnotatedString {
-                        if (commaIdx > 0) {
-                            append(euro.substring(0, commaIdx))
-                            pushStyle(SpanStyle(fontSize = centsSize, color = centsColor))
-                            append(euro.substring(commaIdx))
-                            pop()
-                        } else {
-                            append(euro)
-                        }
-                    },
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.ExtraBold,
-                )
+        item { SummaryCard(state, currentUserId.takeIf { isShared }) }
+
+        if (isShared && !sel.selectionMode) {
+            item {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    SegmentedButton(
+                        selected = !balanceTab,
+                        onClick = { onBalanceTab(false) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                    ) { Text(stringResource(R.string.detail_tab_expenses)) }
+                    SegmentedButton(
+                        selected = balanceTab,
+                        onClick = { onBalanceTab(true) },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                    ) { Text(stringResource(R.string.detail_tab_balance)) }
+                }
             }
         }
-        if (state.list?.type == ListType.SHARED && state.balanceTotals.isNotEmpty()) {
+
+        if (showBalance) {
             item {
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     BalanceSection(
@@ -449,58 +483,122 @@ private fun DetailContent(
                     )
                 }
             }
-        }
-
-        item {
-            SpeseSearchField(
-                query = state.query,
-                onQueryChange = onQueryChange,
-                placeholder = stringResource(R.string.detail_search_expense),
-            )
-        }
-        item {
-            SortBar(
-                options = listOf(
-                    SortOption(ExpenseSort.DATE, stringResource(R.string.sort_date)),
-                    SortOption(ExpenseSort.NAME, stringResource(R.string.sort_name)),
-                    SortOption(ExpenseSort.AMOUNT, stringResource(R.string.sort_amount)),
-                ),
-                criteria = state.sortCriteria,
-                onToggle = onSortToggle,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
+            return@LazyColumn
         }
 
         if (state.visibleExpenses.isEmpty()) {
             item {
-                Text(
-                    stringResource(R.string.detail_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(16.dp),
-                )
+                if (state.query.isNotBlank()) {
+                    EmptyState(Icons.Default.Search, stringResource(R.string.no_results))
+                } else {
+                    EmptyState(
+                        icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                        title = stringResource(R.string.empty_expenses_title),
+                        message = stringResource(R.string.detail_empty),
+                        )
+                }
             }
         }
 
-        itemsIndexed(state.visibleExpenses, key = { _, it -> it.id }) { index, expense ->
-            if (index == 0) {
-                RowDivider()
+        var previousDay: LocalDate? = null
+        state.visibleExpenses.forEach { expense ->
+            val day = (expense.expenseDate ?: expense.createdAt)?.atZone(ZoneId.systemDefault())?.toLocalDate()
+            if (byDay && day != null && day != previousDay) {
+                previousDay = day
+                item(key = "day-$day") {
+                    Text(
+                        when (day) {
+                            today -> stringResource(R.string.date_today)
+                            today.minusDays(1) -> stringResource(R.string.date_yesterday)
+                            else -> (expense.expenseDate ?: expense.createdAt).toShortDate()
+                        },
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 2.dp),
+                    )
+                }
             }
-            ExpenseRow(expense, sel, onEdit, onRepeat, onLongPress, onToggleSelect, state.showPendingSync, state.participants)
-            HorizontalDivider(
-                Modifier.padding(horizontal = 16.dp),
-                color = SpeseTheme.colors.divider,
+            item(key = expense.id) {
+                RowCard {
+                    ExpenseRow(expense, sel, currentUserId, !byDay, onEdit, onLongPress, onToggleSelect, state.showPendingSync, state.participants)
+                }
+            }
+        }
+    }
+}
+
+/** Testata della lista: il tuo saldo se è condivisa e calcolabile, altrimenti il totale. */
+@Composable
+private fun SummaryCard(state: ExpensesDetailUiState, currentUserId: Long?) {
+    val me = state.participants.firstOrNull { it.userId == currentUserId }
+    val net = if (me != null && state.balanceTotals.isNotEmpty()) {
+        netBalance(state.balanceEntries, listOfNotNull(me.name, me.surname).joinToString(" "))
+    } else null
+    val total = state.total.toEuro()
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .padding(16.dp),
+    ) {
+        Text(
+            stringResource(
+                when {
+                    net == null -> R.string.detail_total
+                    net.signum() > 0 -> R.string.balance_you_are_owed
+                    net.signum() < 0 -> R.string.balance_you_owe
+                    else -> R.string.balance_you_are_even
+                },
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            net?.abs()?.toEuro() ?: total,
+            style = MaterialTheme.typography.displaySmall,
+            fontWeight = FontWeight.Bold,
+            color = when {
+                net == null || net.signum() == 0 -> MaterialTheme.colorScheme.onSurface
+                net.signum() > 0 -> SpeseTheme.colors.credit
+                else -> SpeseTheme.colors.debit
+            },
+        )
+        if (net != null) {
+            Text(
+                stringResource(R.string.balance_list_total, total),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 }
 
-/** Riga spesa in stile "ledger": badge €, nome + sottotitolo, importo colorato a destra. */
+/** Icona della tipologia; i tipi sono liberi (li crea l'admin), quindi si va per parole chiave. */
+private fun expenseIcon(type: String?): ImageVector {
+    val t = type.orEmpty().lowercase()
+    fun any(vararg words: String) = words.any { it in t }
+    return when {
+        any("cena", "pranzo", "ristor", "cibo", "food", "bar") -> Icons.Default.Restaurant
+        any("bollett", "utenz", "luce", "gas", "acqua") -> Icons.Default.Bolt
+        any("trasport", "benzina", "carburante", "viagg", "auto", "treno") -> Icons.Default.DirectionsCar
+        any("casa", "affitto", "mutuo") -> Icons.Default.Home
+        any("regal") -> Icons.Default.CardGiftcard
+        any("spesa", "alimentar", "supermerc") -> Icons.Default.ShoppingCart
+        else -> Icons.Outlined.Receipt
+    }
+}
+
+/** Riga spesa: icona della tipologia, nome + sottotitolo, importo a destra. */
 @Composable
 private fun ExpenseRow(
     expense: Expense,
     sel: SelectionUiState,
+    currentUserId: Long?,
+    showDate: Boolean,
     onEdit: (Expense) -> Unit,
-    onRepeat: (Expense) -> Unit,
     onLongPress: (Expense) -> Unit,
     onToggleSelect: (Expense) -> Unit,
     showPendingSync: Boolean,
@@ -512,30 +610,39 @@ private fun ExpenseRow(
         onClick = { onEdit(expense) },
         onLongClick = { onLongPress(expense) },
         onToggle = { onToggleSelect(expense) },
-        modifier = Modifier.padding(vertical = 0.dp),
     ) {
-        // Badge circolare €
         Box(
             Modifier
                 .size(36.dp)
-                .clip(CircleShape)
+                .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
-            Text("€", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(
+                expenseIcon(expense.expenseType),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
         }
-        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(expense.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             // In locale owner ha solo l'id: il nome arriva dai partecipanti caricati online.
             val owner = participants.firstOrNull { it.userId == expense.owner?.id }?.let { participantLabel(it) }
                 ?: expense.owner?.let {
                     listOfNotNull(it.name, it.surname).joinToString(" ").ifBlank { it.email ?: "" }
                 } ?: ""
-            val subtitle = buildString {
-                if (owner.isNotBlank()) append(owner)
-                expense.expenseType?.let { if (isNotEmpty()) append(" · "); append(it) }
-                expense.expenseDate?.let { append(" · "); append(it.toShortDate()) }
+            val paidBy = when {
+                // Lista personale o da ospite: chi paga è ovvio.
+                participants.size < 2 || owner.isBlank() -> null
+                expense.owner?.id == currentUserId -> stringResource(R.string.expense_paid_by_you)
+                else -> stringResource(R.string.expense_paid_by, owner)
             }
+            val subtitle = listOfNotNull(
+                paidBy,
+                expense.expenseType,
+                expense.expenseDate?.takeIf { showDate }?.toShortDate(),
+            ).joinToString(" · ")
             if (subtitle.isNotBlank()) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -548,17 +655,11 @@ private fun ExpenseRow(
             show = showPendingSync && expense.pendingSync,
             modifier = Modifier.padding(end = 8.dp),
         )
-        // Importo: colore semantico (spesa = debito/rosso).
+        // Neutro: rosso e verde sono riservati al saldo.
         Text(
             expense.amount.toEuro(),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = SpeseTheme.colors.debit,
         )
-        if (!sel.selectionMode) {
-            IconButton(onClick = { onRepeat(expense) }) {
-                Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.detail_repeat_expense))
-            }
-        }
     }
 }

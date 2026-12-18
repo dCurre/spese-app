@@ -35,7 +35,17 @@ class UiPreferences @Inject constructor(
         _showPendingSyncBadges.value = enabled
     }
 
+    private val _guestTheme = MutableStateFlow(prefs.getString(KEY_GUEST_THEME, null) ?: "default")
+    /** Tema scelto da ospite (l'utente con account ha il suo sul backend). */
+    val guestTheme: StateFlow<String> = _guestTheme.asStateFlow()
+
+    fun setGuestTheme(theme: String) {
+        prefs.edit().putString(KEY_GUEST_THEME, theme).apply()
+        _guestTheme.value = theme
+    }
+
     private companion object {
+        const val KEY_GUEST_THEME = "guest_theme"
         const val KEY_SHOW_PENDING_SYNC = "show_pending_sync_badges"
     }
 }

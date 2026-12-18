@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dcapps.spese.core.locale.LocaleManager
 import com.dcapps.spese.R
 import com.dcapps.spese.core.auth.AuthManager
 import com.dcapps.spese.core.auth.GuestProfile
@@ -68,6 +69,8 @@ class ProfileViewModel @Inject constructor(
 
     /** Preferenza locale: mostrare il badge "in attesa di sync" sulle righe. */
     val showPendingSyncBadges: StateFlow<Boolean> = uiPreferences.showPendingSyncBadges
+
+    val guestTheme: StateFlow<String> = uiPreferences.guestTheme
 
     fun setShowPendingSyncBadges(enabled: Boolean) = uiPreferences.setShowPendingSyncBadges(enabled)
 
@@ -171,7 +174,8 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun setTheme(theme: String) {
-        val user = session.currentUser.value ?: return
+        val user = session.currentUser.value
+            ?: return uiPreferences.setGuestTheme(theme) // ospite: preferenza del dispositivo
         // Tema SOLO dell'app (campo separato dal web). Aggiorna subito la sessione (si applica live).
         session.setUser(user.copy(appThemePreference = theme))
         _uiState.update { it.copy(user = user.copy(appThemePreference = theme)) }
@@ -187,7 +191,8 @@ class ProfileViewModel @Inject constructor(
      * Così c'è una sola applicazione della lingua e si evita il flicker alla prima scelta.
      */
     fun setLanguage(language: String) {
-        val user = session.currentUser.value ?: return
+        // Ospite: nessuna sessione da osservare; la scelta la conserva AppCompat (autoStoreLocales).
+        val user = session.currentUser.value ?: return LocaleManager.setLanguage(language)
         // Lingua SOLO dell'app (campo separato dal web). L'applicazione effettiva è reattiva
         // al cambiamento della sessione (LaunchedEffect in MainActivity), come per il tema.
         session.setUser(user.copy(appLanguagePreference = language))

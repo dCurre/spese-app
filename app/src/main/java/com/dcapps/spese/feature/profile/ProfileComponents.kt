@@ -1,5 +1,8 @@
 package com.dcapps.spese.feature.profile
 
+import com.dcapps.spese.ui.components.SpeseTextField
+import androidx.compose.material.icons.filled.Person
+import com.dcapps.spese.ui.components.SpeseFormBottomSheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,13 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.DriveFileRenameOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,7 +30,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.dcapps.spese.R
-import com.dcapps.spese.ui.components.SpeseDialog
 
 /** Riga di una lista impostazioni: icona + titolo (+ sottotitolo) + freccia, cliccabile. */
 @Composable
@@ -96,19 +96,19 @@ fun EditNameDialog(
 ) {
     var name by remember { mutableStateOf(initialName) }
     var surname by remember { mutableStateOf(initialSurname) }
-    SpeseDialog(
+    SpeseFormBottomSheet(
+        icon = Icons.Default.Person,
         title = stringResource(R.string.profile_edit_name),
         onDismiss = onDismiss,
-        icon = Icons.Outlined.DriveFileRenameOutline,
         content = {
-            OutlinedTextField(
+            SpeseTextField(
                 value = name,
                 onValueChange = { name = it },
                 label = { Text(stringResource(R.string.name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
+            SpeseTextField(
                 value = surname,
                 onValueChange = { surname = it },
                 label = { Text(stringResource(R.string.profile_surname)) },

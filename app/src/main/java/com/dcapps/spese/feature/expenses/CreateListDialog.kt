@@ -1,5 +1,24 @@
 package com.dcapps.spese.feature.expenses
 
+import com.dcapps.spese.ui.components.SpeseTextField
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +38,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -46,27 +64,42 @@ fun CreateListDialog(
     // Pannello dal basso (bottom sheet) invece del dialog centrale: aperto dal "+" della navbar.
     SpeseFormBottomSheet(
         title = stringResource(titleRes),
+        icon = if (titleRes == R.string.checklist_new) Icons.Default.Checklist
+            else Icons.AutoMirrored.Filled.ReceiptLong,
         onDismiss = onDismiss,
         content = {
-            OutlinedTextField(
+            SpeseTextField(
                 value = name,
                 onValueChange = { name = it },
                 label = { Text(stringResource(R.string.name)) },
                 singleLine = true,
+                autoFocus = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            TypeOption(
-                label = stringResource(R.string.lists_type_shared),
-                selected = shared,
-                locked = sharedLocked,
-                onSelect = { if (sharedLocked) onSharedLocked() else shared = true },
-            )
-            TypeOption(
-                label = stringResource(R.string.lists_type_personal),
-                selected = !shared,
-                locked = false,
-                onSelect = { shared = false },
-            )
+            Row(
+                Modifier.fillMaxWidth().padding(top = 12.dp).height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                val card = Modifier.weight(1f).fillMaxHeight()
+                TypeCard(
+                    icon = Icons.Default.Person,
+                    label = stringResource(R.string.lists_type_personal),
+                    hint = stringResource(R.string.lists_type_personal_hint),
+                    selected = !shared,
+                    locked = false,
+                    onSelect = { shared = false },
+                    modifier = card,
+                )
+                TypeCard(
+                    icon = Icons.Default.Group,
+                    label = stringResource(R.string.lists_type_shared),
+                    hint = stringResource(R.string.lists_type_shared_hint),
+                    selected = shared,
+                    locked = sharedLocked,
+                    onSelect = { if (sharedLocked) onSharedLocked() else shared = true },
+                    modifier = card,
+                )
+            }
         },
         confirmText = stringResource(R.string.action_create),
         // Se lucchettata forziamo personale a prescindere dallo stato (difesa extra).
@@ -75,29 +108,42 @@ fun CreateListDialog(
     )
 }
 
+/** Scelta del tipo come riquadro: icona, nome e cosa significa. */
 @Composable
-private fun TypeOption(label: String, selected: Boolean, locked: Boolean, onSelect: () -> Unit) {
-    val textColor = if (locked) {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, onClick = onSelect)
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, enabled = !locked, onClick = onSelect)
-        Text(label, modifier = Modifier.weight(1f).padding(start = 8.dp), color = textColor)
-        if (locked) {
-            Icon(
-                Icons.Default.Lock,
-                contentDescription = stringResource(R.string.cd_locked),
-                tint = textColor,
-                modifier = Modifier.size(18.dp),
+private fun TypeCard(
+    icon: ImageVector,
+    label: String,
+    hint: String,
+    selected: Boolean,
+    locked: Boolean,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier
+            .clip(shape)
+            .background(
+                if (selected) MaterialTheme.colorScheme.secondaryContainer
+                else MaterialTheme.colorScheme.surfaceVariant,
             )
+            .border(2.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, shape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+            .alpha(if (locked) 0.5f else 1f)
+            .padding(14.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = if (selected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (locked) {
+                Icon(Icons.Default.Lock, contentDescription = stringResource(R.string.cd_locked), modifier = Modifier.size(18.dp))
+            }
         }
+        Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+        Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

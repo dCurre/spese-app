@@ -1,5 +1,14 @@
 package com.dcapps.spese.feature.expenses
 
+import com.dcapps.spese.ui.components.InitialAvatar
+import com.dcapps.spese.ui.components.EmptyState
+import com.dcapps.spese.ui.components.SearchAction
+import com.dcapps.spese.ui.components.SearchBarSlot
+import com.dcapps.spese.ui.components.SortAction
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.ui.res.pluralStringResource
+import com.dcapps.spese.ui.components.RowCard
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -9,7 +18,6 @@ import com.dcapps.spese.ui.components.RefreshOnResume
 import com.dcapps.spese.ui.components.IconCount
 import com.dcapps.spese.ui.components.ListRowContent
 import com.dcapps.spese.ui.components.PendingSyncBadge
-import com.dcapps.spese.ui.components.RowDivider
 import com.dcapps.spese.ui.components.SelectableRow
 import com.dcapps.spese.ui.components.SelectionTopBar
 import com.dcapps.spese.core.ui.SelectionUiState
@@ -60,10 +68,7 @@ import com.dcapps.spese.navigation.Routes
 import com.dcapps.spese.ui.components.ConfirmDialog
 import com.dcapps.spese.ui.components.ErrorSnackbarEffect
 import com.dcapps.spese.ui.components.LoadingIndicator
-import com.dcapps.spese.ui.components.SortBar
 import com.dcapps.spese.ui.components.SortOption
-import com.dcapps.spese.ui.components.SpeseBadge
-import com.dcapps.spese.ui.components.SpeseSearchField
 import com.dcapps.spese.ui.components.SpeseTopAppBar
 import com.dcapps.spese.ui.components.SwipeToDeleteRow
 import com.dcapps.spese.ui.theme.SpeseTheme
@@ -98,6 +103,10 @@ fun ExpensesListScreen(
     // Rinfresca al ritorno dal dettaglio (es. spese aggiunte/modificate → totali e conteggi).
     RefreshOnResume { viewModel.load() }
 
+    var searching by rememberSaveable { mutableStateOf(false) }
+    val searchShown = searching || state.query.isNotEmpty()
+    val closeSearch = { searching = false; viewModel.onQueryChange("") }
+
     Scaffold(
         topBar = {
             if (sel.selectionMode) {
@@ -107,7 +116,26 @@ fun ExpensesListScreen(
                     onDelete = { showDeleteSelected = true },
                 )
             } else {
-                SpeseTopAppBar(title = stringResource(R.string.lists_title))
+                Column {
+                    SpeseTopAppBar(
+                        title = stringResource(R.string.lists_title),
+                        actions = {
+                            SearchAction(searchShown, onOpen = { searching = true }, onClose = closeSearch)
+                            SortAction(
+                                options = listOf(
+                                    SortOption(ListSort.DATE, stringResource(R.string.sort_date)),
+                                    SortOption(ListSort.NAME, stringResource(R.string.sort_name)),
+                                ),
+                                criteria = state.sortCriteria,
+                                onToggle = viewModel::onSortToggle,
+                            )
+                        },
+                    )
+                    SearchBarSlot(
+                        searchShown, state.query, viewModel::onQueryChange,
+                        stringResource(R.string.lists_search), onClose = closeSearch,
+                    )
+                }
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -120,8 +148,7 @@ fun ExpensesListScreen(
                 else -> ListContent(
                     state = state,
                     sel = sel,
-                    onQueryChange = viewModel::onQueryChange,
-                    onSortToggle = viewModel::onSortToggle,
+                    onCreate = { showCreateDialog = true },
                     onTogglePaid = viewModel::togglePaidListsShown,
                     onOpenList = onOpenList,
                     onDeleteList = { listToDelete = it },
@@ -145,7 +172,7 @@ fun ExpensesListScreen(
     if (showDeleteSelected) {
         ConfirmDialog(
             title = stringResource(R.string.lists_delete_selected_title),
-            message = stringResource(R.string.lists_delete_selected_message, sel.selectedIds.size),
+            message = pluralStringResource(R.plurals.lists_delete_selected_message, sel.selectedIds.size, sel.selectedIds.size),
             onConfirm = { viewModel.deleteSelected() },
             onDismiss = { showDeleteSelected = false },
         )
@@ -172,8 +199,7 @@ fun ExpensesListScreen(
 private fun ListContent(
     state: ExpensesListUiState,
     sel: SelectionUiState,
-    onQueryChange: (String) -> Unit,
-    onSortToggle: (ListSort) -> Unit,
+    onCreate: () -> Unit,
     onTogglePaid: () -> Unit,
     onOpenList: (ExpensesList) -> Unit,
     onDeleteList: (ExpensesList) -> Unit,
@@ -184,40 +210,27 @@ private fun ListContent(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
     ) {
-        item {
-            SpeseSearchField(
-                query = state.query,
-                onQueryChange = onQueryChange,
-                placeholder = stringResource(R.string.lists_search),
-            )
-        }
-        item {
-            SortBar(
-                options = listOf(
-                    SortOption(ListSort.DATE, stringResource(R.string.sort_date)),
-                    SortOption(ListSort.NAME, stringResource(R.string.sort_name)),
-                ),
-                criteria = state.sortCriteria,
-                onToggle = onSortToggle,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-        }
-
         if (state.activeLists.isEmpty() && state.paidLists.isEmpty()) {
             item {
-                Text(
-                    stringResource(R.string.lists_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(16.dp),
-                )
+                if (state.query.isNotBlank()) {
+                    EmptyState(Icons.Default.Search, stringResource(R.string.no_results))
+                } else {
+                    EmptyState(
+                        icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                        title = stringResource(R.string.empty_lists_title),
+                        message = stringResource(R.string.lists_empty),
+                        actionLabel = stringResource(R.string.lists_new),
+                        onAction = onCreate,
+                        modifier = Modifier.fillParentMaxHeight(0.8f),
+                    )
+                }
             }
         }
 
         if (state.activeLists.isNotEmpty()) {
             item { SectionHeader(stringResource(R.string.lists_section_active)) }
             items(state.activeLists, key = { it.id }) { list ->
-                SelectableListRow(list, sel, onOpenList, onDeleteList, onLongPress, onToggleSelect, state.showPendingSync)
-                RowDivider()
+                RowCard { SelectableListRow(list, sel, onOpenList, onDeleteList, onLongPress, onToggleSelect, state.showPendingSync) }
             }
         }
 
@@ -239,8 +252,7 @@ private fun ListContent(
             }
             if (state.paidListsShown) {
                 items(state.paidLists, key = { it.id }) { list ->
-                    SelectableListRow(list, sel, onOpenList, onDeleteList, onLongPress, onToggleSelect, state.showPendingSync)
-                    RowDivider()
+                    RowCard { SelectableListRow(list, sel, onOpenList, onDeleteList, onLongPress, onToggleSelect, state.showPendingSync) }
                 }
             }
         }
@@ -294,11 +306,12 @@ private fun RowScope.ExpensesRowContent(list: ExpensesList, showPendingSync: Boo
     val isShared = list.type == ListType.SHARED
     ListRowContent(
         title = list.name,
+        leading = { InitialAvatar(list.name) },
         subtitle = {
-            // Tipo lista come badge colorato (Condivisa = accent, Personale = neutro).
-            SpeseBadge(
-                text = if (isShared) stringResource(R.string.lists_type_shared)
-                    else stringResource(R.string.lists_type_personal),
+            Text(
+                if (isShared) stringResource(R.string.lists_type_shared)
+                else stringResource(R.string.lists_type_personal),
+                style = MaterialTheme.typography.bodySmall,
                 color = if (isShared) SpeseTheme.colors.accent
                     else MaterialTheme.colorScheme.onSurfaceVariant,
             )
