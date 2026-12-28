@@ -539,7 +539,7 @@ class ChecklistDetailViewModel @Inject constructor(
     fun setAllCollapsed(collapseAll: Boolean) {
         val list = _uiState.value.list ?: return
         collapsed.clear()
-        if (collapseAll) collapsed.addAll(allCategoryIds(list.categories))
+        if (collapseAll) collapsed.addAll(collapsibleIds(list))
         _uiState.update { it.copy(rows = flatten(list), allCollapsed = computeAllCollapsed(list)) }
     }
 
@@ -549,9 +549,15 @@ class ChecklistDetailViewModel @Inject constructor(
     private fun allCategoryIds(cats: List<ShoppingCategory>): List<Long> =
         cats.flatMap { listOf(it.id) + allCategoryIds(it.children) }
 
+    /** Categorie collassabili, incluso il gruppo "Senza categoria" quando è mostrato. */
+    private fun collapsibleIds(list: ShoppingList): List<Long> {
+        val ids = allCategoryIds(list.categories)
+        return if (ids.isNotEmpty() && list.items.isNotEmpty()) ids + UNCATEGORIZED_ID else ids
+    }
+
     /** true se tutte le categorie esistenti sono attualmente collassate. */
     private fun computeAllCollapsed(list: ShoppingList): Boolean {
-        val all = allCategoryIds(list.categories)
+        val all = collapsibleIds(list)
         return all.isNotEmpty() && collapsed.containsAll(all)
     }
 }

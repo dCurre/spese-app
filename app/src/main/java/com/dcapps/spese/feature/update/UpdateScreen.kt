@@ -209,7 +209,7 @@ private fun ChangelogBox(entries: List<ChangelogEntry>, onBg: Color) {
             )
             entry.lines.forEach { line ->
                 Text(
-                    "•  $line",
+                    changelogLine("•  $line"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = onBg.copy(alpha = 0.9f),
                     modifier = Modifier.padding(start = 4.dp, top = 2.dp),

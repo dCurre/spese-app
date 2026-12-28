@@ -4,6 +4,9 @@ import com.dcapps.spese.core.model.ShoppingCategory
 import com.dcapps.spese.core.model.ShoppingItem
 import com.dcapps.spese.core.model.ShoppingList
 
+/** Id del gruppo sintetico "Senza categoria" (mai usato da una categoria reale). */
+internal const val UNCATEGORIZED_ID = Long.MIN_VALUE
+
 /** Riga appiattita dell'albero checklist, per il rendering in una lista lineare. */
 sealed interface ChecklistRow {
     data class CategoryHeader(
@@ -19,23 +22,24 @@ sealed interface ChecklistRow {
         val completed: Boolean = false,
         // true se è l'ultimo figlio del suo gruppo: connettore albero "└─" invece di "├─".
         val isLastChild: Boolean = false,
-    ) : ChecklistRow
+    ) : ChecklistRow {
+        /** Gruppo sintetico degli articoli senza categoria: niente rinomina/elimina. */
+        val isUncategorized: Boolean get() = category.id == UNCATEGORIZED_ID
+    }
     data class Item(
         val item: ShoppingItem,
         val depth: Int,
         val isLastChild: Boolean = false,
     ) : ChecklistRow
-
-    /** Testata del gruppo in fondo con gli articoli spuntati. */
-    data class CartHeader(val count: Int) : ChecklistRow
 }
 
 /**
  * Appiattisce l'albero in righe applicando ricerca e ordinamento:
- *  - gli articoli da prendere restano nell'albero, ordinati dentro ciascuna categoria;
- *  - quelli spuntati finiscono tutti in fondo, sotto [ChecklistRow.CartHeader];
- *  - con una query attiva si mostrano solo gli articoli corrispondenti, e nell'albero solo le
- *    categorie che (anche nei discendenti) ne hanno da prendere.
+ *  - gli articoli (spuntati e no) restano nella loro categoria, ordinati con [cmp] (issue #25);
+ *  - se la lista ha categorie, gli articoli senza categoria stanno in cima nel gruppo
+ *    collassabile "Senza categoria" ([UNCATEGORIZED_ID]); senza categorie restano piatti;
+ *  - con una query attiva si mostrano solo gli articoli corrispondenti e le categorie che
+ *    (anche nei discendenti) ne contengono almeno uno; il collasso viene ignorato.
  */
 internal fun checklistRows(
     list: ShoppingList,
@@ -46,8 +50,7 @@ internal fun checklistRows(
     val q = query.trim()
     fun matches(item: ShoppingItem) = q.isEmpty() || item.name.contains(q, ignoreCase = true)
     fun all(cat: ShoppingCategory): List<ShoppingItem> = cat.items + cat.children.flatMap { all(it) }
-    fun visible(cat: ShoppingCategory) = q.isEmpty() || all(cat).any { !it.checked && matches(it) }
-    fun open(items: List<ShoppingItem>) = items.filter { !it.checked && matches(it) }.sortedWith(cmp)
+    fun visible(cat: ShoppingCategory) = all(cat).any { matches(it) } || (q.isEmpty() && cat.id != UNCATEGORIZED_ID)
 
     val rows = mutableListOf<ChecklistRow>()
 
@@ -62,10 +65,9 @@ internal fun checklistRows(
             completed = items.isNotEmpty() && items.all { it.checked },
             isLastChild = isLast,
         )
-        // In ricerca ignoriamo il collasso (si vogliono vedere i risultati).
         if (isCollapsed && q.isEmpty()) return
         // Prima gli articoli, poi le sottocategorie: l'ultimo in assoluto chiude il connettore.
-        val childItems = open(cat.items)
+        val childItems = cat.items.filter { matches(it) }.sortedWith(cmp)
         val childCats = cat.children.sortedBy { it.sortOrder }.filter { visible(it) }
         childItems.forEachIndexed { i, item ->
             val last = childCats.isEmpty() && i == childItems.lastIndex
@@ -74,17 +76,12 @@ internal fun checklistRows(
         childCats.forEachIndexed { i, child -> append(child, depth + 1, i == childCats.lastIndex) }
     }
 
-    // Articoli senza categoria in cima, poi le categorie.
-    open(list.items).forEach { rows += ChecklistRow.Item(it, 0) }
-    val topCats = list.categories.sortedBy { it.sortOrder }.filter { visible(it) }
-    topCats.forEachIndexed { i, cat -> append(cat, 0, i == topCats.lastIndex) }
-
-    val cart = (list.items + list.categories.flatMap { all(it) })
-        .filter { it.checked && matches(it) }
-        .sortedWith(cmp)
-    if (cart.isNotEmpty()) {
-        rows += ChecklistRow.CartHeader(cart.size)
-        cart.forEach { rows += ChecklistRow.Item(it, 0) }
+    if (list.categories.isEmpty()) {
+        list.items.filter { matches(it) }.sortedWith(cmp).forEach { rows += ChecklistRow.Item(it, 0) }
+        return rows
     }
+    val uncategorized = ShoppingCategory(id = UNCATEGORIZED_ID, shoppingListId = list.id, items = list.items)
+    val topCats = (listOf(uncategorized) + list.categories.sortedBy { it.sortOrder }).filter { visible(it) }
+    topCats.forEachIndexed { i, cat -> append(cat, 0, i == topCats.lastIndex) }
     return rows
 }

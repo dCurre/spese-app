@@ -316,12 +316,6 @@ fun ChecklistDetailScreen(
                                 onToggleSelect = { viewModel.selection.toggle(row.item.id) },
                                 showPendingSync = state.showPendingSync,
                             )
-                            is ChecklistRow.CartHeader -> Text(
-                                stringResource(R.string.cd_cart_section, row.count),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 20.dp, top = 20.dp, bottom = 4.dp),
-                            )
                         }
                     }
                 }
@@ -636,7 +630,6 @@ private fun CartProgress(checked: Int, total: Int) {
 private fun rowKey(row: ChecklistRow): String = when (row) {
     is ChecklistRow.CategoryHeader -> "c${row.category.id}"
     is ChecklistRow.Item -> "i${row.item.id}"
-    is ChecklistRow.CartHeader -> "cart"
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -655,7 +648,7 @@ private fun CategoryHeaderRow(
             .fillMaxWidth()
             .combinedClickable(
                 onClick = onToggleCollapse,
-                onLongClick = { menu = true },
+                onLongClick = { if (!row.isUncategorized) menu = true },
                 onLongClickLabel = stringResource(R.string.cd_edit_category),
             )
             .padding(start = 8.dp, end = 4.dp, top = 8.dp),
@@ -676,7 +669,7 @@ private fun CategoryHeaderRow(
             }
             // Tap sul nome = collassa/espande (come la freccetta). Nome barrato se completata.
             Text(
-                text = row.category.name,
+                text = if (row.isUncategorized) stringResource(R.string.cd_move_no_category) else row.category.name,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 textDecoration = if (row.completed) TextDecoration.LineThrough else null,

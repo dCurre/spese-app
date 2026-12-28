@@ -422,7 +422,6 @@
     <string name="empty_expenses_title">Nessuna spesa</string>
     <string name="empty_purchases_title">Nessun acquisto</string>
     <string name="cd_cart_progress">%1$d di %2$d nel carrello</string>
-    <string name="cd_cart_section">Nel carrello · %1$d</string>
     <string name="purchase_store_unknown">Negozio non indicato</string>
     <string name="product_best_price">Miglior prezzo</string>
     <string name="product_last_vs_best">Ultimo: %1$s (%2$s)</string>

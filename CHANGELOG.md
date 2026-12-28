@@ -3,6 +3,12 @@
 Note di rilascio in linguaggio comprensibile, mostrate nella schermata di aggiornamento dell'app.
 Ogni versione ha una sezione `## X.Y.Z` con un elenco puntato delle novità per l'utente.
 
+## 0.2.25
+- Checklist: gli articoli spuntati **restano nella loro categoria**, invece di finire tutti in fondo.
+- Checklist: chiudere una categoria nasconde di nuovo tutti i suoi articoli, anche quelli già spuntati.
+- Checklist: gli articoli senza categoria sono raccolti nel gruppo **Senza categoria**, che si apre e si chiude come gli altri.
+- Risolto: nelle novità e nella schermata di aggiornamento i testi in evidenza compaiono in grassetto, senza asterischi.
+
 ## 0.2.24
 - **Nuova veste grafica** in tutta l'app: tema chiaro e scuro rivisti, elenchi con le iniziali colorate di liste e checklist, schermate vuote che spiegano cosa fare.
 - Nelle liste condivise **Spese** e **Saldi** sono due schede separate, con in alto quanto devi o ti devono.

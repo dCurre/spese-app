@@ -26,24 +26,32 @@ class ChecklistRowsTest {
     private fun rows(query: String = "", collapsed: Set<Long> = emptySet()) =
         checklistRows(list, query, collapsed, compareBy { it.name }).map {
             when (it) {
-                is ChecklistRow.CategoryHeader -> "${it.category.name} ${it.checkedItems}/${it.totalItems}"
+                is ChecklistRow.CategoryHeader ->
+                    "${if (it.isUncategorized) "Senza" else it.category.name} ${it.checkedItems}/${it.totalItems}"
                 is ChecklistRow.Item -> it.item.name
-                is ChecklistRow.CartHeader -> "carrello ${it.count}"
             }
         }
 
     @Test
-    fun spuntatiRaccoltiInFondo() {
-        assertEquals(listOf("sale", "Frigo 1/2", "latte", "carrello 2", "pane", "uova"), rows())
+    fun spuntatiRestanoNelLoroGruppo() {
+        assertEquals(listOf("Senza 1/2", "pane", "sale", "Frigo 1/2", "latte", "uova"), rows())
     }
 
     @Test
-    fun categoriaCollassataNonNascondeIlCarrello() {
-        assertEquals(listOf("sale", "Frigo 1/2", "carrello 2", "pane", "uova"), rows(collapsed = setOf(9L)))
+    fun categoriaCollassataNascondeTuttiISuoiArticoli() {
+        assertEquals(listOf("Senza 1/2", "pane", "sale", "Frigo 1/2"), rows(collapsed = setOf(9L)))
+        assertEquals(listOf("Senza 1/2", "Frigo 1/2", "latte", "uova"), rows(collapsed = setOf(UNCATEGORIZED_ID)))
     }
 
     @Test
-    fun ricercaSoloNelCarrelloNonMostraCategorieVuote() {
-        assertEquals(listOf("carrello 1", "uova"), rows(query = "uov"))
+    fun ricercaMostraSoloICorrispondentiAncheSpuntati() {
+        assertEquals(listOf("Frigo 1/2", "uova"), rows(query = "uov"))
+    }
+
+    @Test
+    fun senzaCategorieNessunGruppo() {
+        val flat = list.copy(categories = emptyList())
+        val names = checklistRows(flat, "", emptySet(), compareBy { it.name }).map { (it as ChecklistRow.Item).item.name }
+        assertEquals(listOf("pane", "sale"), names)
     }
 }

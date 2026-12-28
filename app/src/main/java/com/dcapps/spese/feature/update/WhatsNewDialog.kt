@@ -49,7 +49,7 @@ fun WhatsNewDialog(
                     )
                     entry.lines.forEach { line ->
                         Text(
-                            "•  $line",
+                            changelogLine("•  $line"),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(start = 4.dp, top = 2.dp),
                         )
